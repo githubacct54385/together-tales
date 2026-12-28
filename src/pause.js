@@ -16,6 +16,8 @@ const PauseMenu = (() => {
     boots: 'Lava boots: walk across cooled lava',
     launcher: 'Snowball launcher (Son): scoop, then throw',
     mirror: 'Sun Mirror (Son): bends sunbeams',
+    jetpack: 'Cheese jetpack (Son): hold ACTION to fly',
+    lasso: 'Star lasso (Dad): grabs and holds things',
   };
 
   // A "Clues" row appears once a stage has handed out clues to remember.
@@ -62,7 +64,7 @@ const PauseMenu = (() => {
     const text = (t, x, y, color, align) => { ctx.fillStyle = color || '#fffbe0'; ctx.textAlign = align || 'center'; ctx.fillText(t, x, y); ctx.textAlign = 'left'; };
     if (page === 'map') {
       GameMap.draw(ctx, info.map);
-      ctx.font = UI_FONT(6.5, true); text(direct ? 'M or Esc: back to the game' : 'Esc: back', 8, 173, '#5a3a1a', 'left'); ctx.font = UI_FONT(8);
+      ctx.font = UI_FONT(6.5, true); text(direct ? 'M or Esc: back to the game' : 'Esc: back', 8, 173, (info.map.current > 28 ? '#d8d8f0' : '#5a3a1a'), 'left'); ctx.font = UI_FONT(8);
       return;
     }
     ticks++; clues = info.clues || [];
@@ -114,10 +116,11 @@ const PauseMenu = (() => {
     } else if (page === 'inventory') {
       title('Inventory');
       ctx.font = UI_FONT(7.5);
-      const have = ['sword', 'stick'].concat(['net', 'shovel', 'lantern', 'hook', 'hammer', 'boots', 'launcher', 'mirror'].filter(t => (info.tools || []).includes(t)));
-      panel(ctx, 16, 31, 288, 128);
-      have.forEach((t, i) => { oval(ctx, 27, 39.4 + i * 12, 2, 2, '#ffe36e'); text(TOOLS[t], 34, 42 + i * 12, '#fffbe0', 'left'); });
-      if (info.keys > 0) text('Keys: ' + info.keys, 34, 42 + have.length * 12, '#ffd34d', 'left');
+      const have = ['sword', 'stick'].concat(['net', 'shovel', 'lantern', 'hook', 'hammer', 'boots', 'launcher', 'mirror', 'jetpack', 'lasso'].filter(t => (info.tools || []).includes(t)));
+      panel(ctx, 16, 31, 288, 132);
+      const gap = Math.min(12, 118 / Math.max(1, have.length));
+      have.forEach((t, i) => { oval(ctx, 27, 39.4 + i * gap, 2, 2, '#ffe36e'); text(TOOLS[t], 34, 42 + i * gap, '#fffbe0', 'left'); });
+      if (info.keys > 0) text('Keys: ' + info.keys, 34, 42 + have.length * gap, '#ffd34d', 'left');
       ctx.font = UI_FONT(7);
       text('ACTION or Esc: back', 160, 172, '#a8a8c0');
     } else {

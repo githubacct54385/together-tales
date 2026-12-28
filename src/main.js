@@ -25,7 +25,7 @@
   }
   const stopAll = () => { Adventure.stop(); Raft.stop(); Sled.stop(); };
   const chapterDone = () => !!(save && (save.stage > 8 || (save.stage === 8 && save.checkpoint === 1)));
-  const allDone = () => !!(save && save.stage === 28 && save.checkpoint === 1);
+  const allDone = () => !!(save && save.stage === 36 && save.checkpoint === 1);
   // replay = playing a stage again from Chapter Select: finishing it goes back there, and progress is not rewound.
   let replay = false;
   function inventory(stageId, test, withLater) {
@@ -50,7 +50,7 @@
     if (replay) { buildSelect(); show('select'); return; }
     play(save.stage, false, false);
   }
-  function update(fn) { save = fn(save || Save.blank()); save.chapter = save.stage > 19 ? 4 : save.stage > 13 ? 3 : save.stage > 8 ? 2 : 1; Save.write(save); }
+  function update(fn) { save = fn(save || Save.blank()); save.chapter = save.stage > 28 ? 5 : save.stage > 19 ? 4 : save.stage > 13 ? 3 : save.stage > 8 ? 2 : 1; Save.write(save); }
 
   function buildSelect() {
     const list = $('selectList'); list.textContent = '';
@@ -161,7 +161,7 @@
   };
   // Finishing Chapter One moves the family on to Chapter Two. Replays never move progress backwards.
   Adventure.hooks.onFinish = id => {
-    if (!replay && save.stage === id) update(v => Object.assign(v, id === 8 ? { stage: 9, checkpoint: 0 } : id === 13 ? { stage: 14, checkpoint: 0 } : id === 19 ? { stage: 20, checkpoint: 0 } : { checkpoint: 1 }));
+    if (!replay && save.stage === id) update(v => Object.assign(v, id === 8 ? { stage: 9, checkpoint: 0 } : id === 13 ? { stage: 14, checkpoint: 0 } : id === 19 ? { stage: 20, checkpoint: 0 } : id === 28 ? { stage: 29, checkpoint: 0 } : { checkpoint: 1 }));
     toMenu();
   };
   Adventure.hooks.onExit = () => { if (replay) { buildSelect(); show('select'); } else toMenu(); };
@@ -171,6 +171,7 @@
     if (save && save.stage === 8 && save.checkpoint === 1) update(v => Object.assign(v, { stage: 9, checkpoint: 0 }));   // finished Chapter One in an earlier version
     if (save && save.stage === 13 && save.checkpoint === 1) update(v => Object.assign(v, { stage: 14, checkpoint: 0 }));   // finished Chapter Two before Chapter Three existed
     if (save && save.stage === 19 && save.checkpoint === 1) update(v => Object.assign(v, { stage: 20, checkpoint: 0 }));   // finished Chapter Three before Chapter Four existed
+    if (save && save.stage === 28 && save.checkpoint === 1) update(v => Object.assign(v, { stage: 29, checkpoint: 0 }));   // finished Chapter Four before Chapter Five existed
     const st = Stages.byId(save && save.stage) && Stages.byId(save.stage).ready ? save.stage : Stages.firstPlayable().id;
     play(st, !!(save && save.checkpoint), false);
   };

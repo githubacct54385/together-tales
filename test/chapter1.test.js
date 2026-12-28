@@ -4,6 +4,7 @@ const Chapter1 = require('../src/chapter1.js');
 require('../src/chapter2.js');   // adds Chapter Two's rooms, so the room checks cover them too
 require('../src/chapter3.js');   // and Chapter Three's
 require('../src/chapter4.js');   // and Chapter Four's
+require('../src/chapter5.js');   // and Chapter Five's
 const Stages = require('../src/stages.js');
 const Save = require('../src/save.js');
 
@@ -21,7 +22,7 @@ test('every stage with story content is in the stage list and marked ready', () 
 test('rooms are 20 by 11 and use only known tiles', () => {
   for (const { r } of rooms) {
     assert.equal(r.grid.length, ROWS, r.id);
-    for (const row of r.grid) { assert.equal(row.length, COLS, r.id); assert.match(row, /^[TW.g#,bCVLf]+$/, r.id); }
+    for (const row of r.grid) { assert.equal(row.length, COLS, r.id); assert.match(row, /^[TW.g#,bCVLfH]+$/, r.id); }
   }
 });
 
@@ -48,7 +49,7 @@ test('things are placed inside the room and not inside walls', () => {
     if (e.t === 'post') cells.push(e.land);
     for (const [c, row] of cells) {
       assert.ok(c >= 0 && c < COLS && row >= 0 && row < ROWS, r.id + ' ' + e.t);
-      if (e.t !== 'crate') assert.ok(!'TWCV#'.includes(r.grid[row][c]), r.id + ' ' + e.t + ' at ' + c + ',' + row + ' is on ' + r.grid[row][c]);
+      if (e.t !== 'crate' && e.t !== 'cblock' && !e.on) assert.ok(!'TWCV#'.includes(r.grid[row][c]), r.id + ' ' + e.t + ' at ' + c + ',' + row + ' is on ' + r.grid[row][c]);
     }
   }
 });
@@ -246,5 +247,5 @@ test('every hidden room can be found, holds a treasure and has an open way back'
     assert.ok(to.ents.some(e => e.t === 'pickup' && Chapter1.COLLECTIBLES[e.id]), to.id + ' has a collectible');
     assert.ok(to.ents.some(e => e.t === 'exit' && e.to === 'back' && !e.need), to.id + ' the way back is never locked');
   }
-  assert.equal(n, 5);
+  assert.equal(n, 6);
 });

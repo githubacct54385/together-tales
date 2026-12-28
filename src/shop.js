@@ -72,7 +72,7 @@ const Wallet = (() => {
 
   // ---------------------------------------------------------------- where the coins lie in a room
   // Only tiles that can be walked to from the start without solving anything, so a coin is never a tease.
-  const BLOCKED = 'TW#CVgL';   // and chests are solid
+  const BLOCKED = 'TW#CVgLH';   // and chests are solid
   function spots(room, n) {
     const T = 16, OY = 2, rows = room.grid.length, cols = room.grid[0].length;
     const shut = new Set(), busy = new Set(), at = (c, r) => c + ',' + r;
