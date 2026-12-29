@@ -48,4 +48,4 @@ Every `exit` is painted on the floor as a square with one mark per hero, and sta
 Dad: arrow keys to move, Right Shift or `/` to swipe. Son: W A S D to move, E to swipe. Esc or P pauses. In Chapter Five (on the moon only), the son holds his action key to fly the jetpack and Dad presses his to throw the lasso. In Chapter Two, Dad switches the hammer between fire and ice with Enter (Q when sides are swapped). The family can swap which side each uses (menu setting), so never write a key name into a hint: take it from `Options.controls()`. Keep the two sides of the keyboard separate and don't add shared keys.
 
 ## Names
-The game's title is "Together Tales". The repository is named `village-game` and its URL stays that way.
+The game's title is "Together Tales". The repository is named `together-tales`. The save file's `game: 'village-game'` label and the `villageGame.*` storage keys keep the old name on purpose: changing them would lose existing saves.
