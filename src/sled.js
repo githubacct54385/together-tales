@@ -58,8 +58,8 @@ const Sled = (() => {
   }
   function steer() {
     const k = dadP().keys; let dx = 0, dy = 0;
-    if (KEYS[k.left]) dx -= 1; if (KEYS[k.right]) dx += 1;
-    if (KEYS[k.up]) dy -= 1; if (KEYS[k.down]) dy += 1;
+    dx += Keys.axis(KEYS, k.left, k.right);
+    dy += Keys.axis(KEYS, k.up, k.down);
     return { dx, dy };
   }
 
@@ -186,7 +186,7 @@ const Sled = (() => {
   function onKeyDown(e) {
     if (!running) return;
     if (PREVENT.includes(e.code)) e.preventDefault();
-    KEYS[e.code] = true;
+    Keys.down(KEYS, e.code);
     if (e.repeat) return;
     if (paused) {
       const act = PauseMenu.key(e.code);
@@ -206,6 +206,7 @@ const Sled = (() => {
   }
   document.addEventListener('keydown', onKeyDown);
   document.addEventListener('keyup', e => { KEYS[e.code] = false; });
+  Keys.onLost(() => { KEYS = {}; });
 
   // ---------------------------------------------------------------- drawing
   function drawSled(x, y, face) {
@@ -358,7 +359,7 @@ const Sled = (() => {
       step(n) { for (let i = 0; i < n; i++) update(); render(); },
       state: () => ({ state, dist, knocked, saved, sled: [sled.x, sled.y], things: things.map(t => ({ type: t.type, x: screenX(t), y: t.y })), slam: slam && Object.assign({}, slam), line, toast }),
       key(code) { onKeyDown({ code, repeat: false, preventDefault() {} }); KEYS[code] = false; },
-      hold(code, on) { KEYS[code] = on; },
+      hold(code, on) { on ? Keys.down(KEYS, code) : (KEYS[code] = 0); },
       put(x, y) { sled.x = x; sled.y = y; },
       middle: x => middle(dist + x),
       driveTo: () => driveTo(knocked),

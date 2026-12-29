@@ -15,6 +15,9 @@ Resetting a room is bad game design. Every puzzle must give the players a way, i
 - Think through each player going first, going alone and going back, then test those orders.
 - The `R` key only works in `?test` runs, for developers. Do not show or mention it to players.
 
+## Moving on to the next area
+Every `exit` is painted on the floor as a square with one mark per hero, and standing on what is painted is what counts (`onPad` in `src/adventure.js`). Never add a way on that players cannot see, apart from secrets that are still hidden.
+
 ## Coins and the Silly Shop (`src/shop.js`)
 - Everything sold is for looks only. Never sell anything that changes how the game plays.
 - Every room gets coins by itself, and every slime and boss pays. A new chapter needs only a stall in its first room: `{ t: 'shop', col, row }`.

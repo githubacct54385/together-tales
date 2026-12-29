@@ -63,7 +63,7 @@ const PREVENT = ['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space', 'Sl
 document.addEventListener('keydown', e => {
   if (!running) return;
   if (PREVENT.includes(e.code)) e.preventDefault();
-  KEYS[e.code] = true;
+  Keys.down(KEYS, e.code);
   if (e.repeat) return;
   if (paused) {                                            // the pause menu takes every key while it is open
     const act = PauseMenu.key(e.code);
@@ -89,15 +89,13 @@ document.addEventListener('keydown', e => {
   if (sonP.act.includes(e.code)) swipe(sonP);
 });
 document.addEventListener('keyup', e => { KEYS[e.code] = false; });
+Keys.onLost(() => { KEYS = {}; });
 let lastHalf = false;
 
 function movePlayer(p) {
-  p.dx = 0; p.dy = 0;
   const s = 1.4;
-  if (KEYS[p.keys.left]) p.dx -= s;
-  if (KEYS[p.keys.right]) p.dx += s;
-  if (KEYS[p.keys.up]) p.dy -= s;
-  if (KEYS[p.keys.down]) p.dy += s;
+  p.dx = s * Keys.axis(KEYS, p.keys.left, p.keys.right);
+  p.dy = s * Keys.axis(KEYS, p.keys.up, p.keys.down);
   p.x = Math.min(BOAT.x + BOAT.w - 6, Math.max(BOAT.x + 6, p.x + p.dx));
   p.y = Math.min(BOAT.y + BOAT.h + 4, Math.max(BOAT.y + 8, p.y + p.dy));
   if (p.cool > 0) p.cool--;
