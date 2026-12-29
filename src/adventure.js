@@ -1065,11 +1065,7 @@ const Adventure = (() => {
       if (p.hurtT > 0) p.hurtT--;
       if (p.kb && p.kb.t > 0) { move(p, p.kb.vx, 0); move(p, 0, p.kb.vy); p.kb.t--; }
       const sp = 1.3 * (p === dadP && s.carry ? 0.75 : 1);
-      let dx = 0, dy = 0;
-      if (KEYS[p.keys.left]) dx -= sp;
-      if (KEYS[p.keys.right]) dx += sp;
-      if (KEYS[p.keys.up]) dy -= sp;
-      if (KEYS[p.keys.down]) dy += sp;
+      const dx = sp * Keys.axis(KEYS, p.keys.left, p.keys.right), dy = sp * Keys.axis(KEYS, p.keys.up, p.keys.down);
       if (dx) move(p, dx, 0);
       if (dy) move(p, 0, dy);
       if ((dx || dy) && p.moving > 0 && (f + (p === sonP ? 9 : 0)) % 18 === 0) Sound.play(rt.grid[Math.floor((p.y - 3 - OY) / T)][Math.floor(p.x / T)] === 'b' ? 'stepWood' : room.theme === 'tundra' ? 'stepSnow' : (room.dark ? 'stepStone' : 'stepGrass'));
@@ -1102,7 +1098,7 @@ const Adventure = (() => {
   function onKeyDown(e) {
     if (!running) return;
     if (PREVENT.includes(e.code)) e.preventDefault();
-    KEYS[e.code] = true;
+    Keys.down(KEYS, e.code);
     if (e.repeat) return;
     if (paused) {                                          // the pause menu takes every key while it is open
       const act = PauseMenu.key(e.code);
@@ -1131,6 +1127,7 @@ const Adventure = (() => {
   const onKeyUp = e => { KEYS[e.code] = false; };
   document.addEventListener('keydown', onKeyDown);
   document.addEventListener('keyup', onKeyUp);
+  Keys.onLost(() => { KEYS = {}; });
 
   // ---------------------------------------------------------------- drawing
   function wrap(text, maxW) {
@@ -1532,7 +1529,7 @@ const Adventure = (() => {
       killEnemies() { for (const e of rt.enemies) e.state = 'dead'; },
       bossPut(x, y) { rt.boss.x = x; rt.boss.y = y; },
       key(code) { onKeyDown({ code, repeat: false, preventDefault() {} }); onKeyUp({ code }); },
-      hold(code, on) { KEYS[code] = on; },
+      hold(code, on) { on ? Keys.down(KEYS, code) : (KEYS[code] = 0); },
       put(who, x, y) { const p = who === 'dad' ? dadP : sonP; p.x = x; p.y = y; },
       tile(who, c, r) { const p = who === 'dad' ? dadP : sonP; p.x = tileCx(c); p.y = OY + r * T + 11; },
       crate(i) { const c = ents('crate')[i], q = crateXY(c); return q; },

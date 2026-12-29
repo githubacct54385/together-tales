@@ -42,4 +42,22 @@ const Options = (() => {
   return { LEVELS, DEFAULT, RAFT, difficulty, setDifficulty, raft, clean, read, flip, controls };
 })();
 
+// Which keys are down. KEYS[code] is 0 when a key is up; when it is down it is a number that grows with each new press.
+const Keys = (() => {
+  let presses = 0;
+  const down = (held, code) => { if (!held[code]) held[code] = ++presses; };
+  // -1, 0 or 1 for a pair of opposite directions. If both are down, the one pressed last wins,
+  // so rolling from one arrow to the other never leaves a player standing still.
+  const axis = (held, back, on) => (!held[back] && !held[on] ? 0 : (held[on] || 0) > (held[back] || 0) ? 1 : -1);
+  // The browser never says a key was let go if that happens while the game window is not in front
+  // (a click elsewhere, another tab, a pop-up), or while the Mac Command key is down. Forget every key then.
+  function onLost(forget) {
+    if (typeof window === 'undefined' || !window.addEventListener) return;
+    window.addEventListener('blur', forget);
+    window.addEventListener('contextmenu', forget);
+    window.addEventListener('keyup', e => { if (e.code === 'MetaLeft' || e.code === 'MetaRight') forget(); });
+  }
+  return { down, axis, onLost };
+})();
+
 if (typeof module !== 'undefined' && module.exports) module.exports = Options;
