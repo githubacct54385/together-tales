@@ -510,6 +510,37 @@ const Adventure = (() => {
   const nearShop = p => ents('shop').some(q => Math.abs(p.x - (q.col * T + 16)) < 26 && Math.abs(p.y - 3 - tileCy(q.row)) < 22);
 
   const inTiles = (p, z) => { const tx = Math.floor(p.x / T), ty = Math.floor((p.y - 3 - OY) / T); return tx >= z[0] && tx <= z[2] && ty >= z[1] && ty <= z[3]; };
+  // The squares where both heroes stand to move on. What is painted is exactly what counts, and touching it is enough.
+  const padRect = z => ({ x: z[0] * T, y: OY + z[1] * T, w: (z[2] - z[0] + 1) * T, h: (z[3] - z[1] + 1) * T });
+  const onPad = (p, z) => overlap(feet(p), padRect(z));
+  function pads() {
+    // The Lost Dunes (`wrong` is set) must paint all three ways alike, so they never show as shut.
+    const list = ents('exit').map(e => ({ zone: e.zone, shut: e.wrong === undefined && !!e.need && !e.need(s) }));
+    for (const h of ents('hidden')) if (s.flags[h.id]) list.push({ zone: [h.col, h.rows[0], h.col, h.rows[1]], shut: false });
+    return list;
+  }
+  function drawPad(pad) {
+    const z = pad.zone, q = padRect(z), flat = q.w > q.h, pulse = 0.5 + 0.5 * Math.sin(f / 14);
+    const rgb = pad.shut ? '190,190,200' : '255,214,64';
+    scene.fillStyle = 'rgba(' + rgb + ',' + (pad.shut ? 0.16 : 0.24 + 0.14 * pulse).toFixed(2) + ')'; scene.fillRect(q.x + 1, q.y + 1, q.w - 2, q.h - 2);
+    for (const [color, w] of [[OUT, 2.4], [pad.shut ? '#c8c8d2' : '#ffe36e', 1.2]]) {
+      scene.strokeStyle = color; scene.lineWidth = w; scene.strokeRect(q.x + 1.5, q.y + 1.5, q.w - 3, q.h - 3);
+    }
+    // One round mark for each hero. It turns green with a tick while that hero is standing on the square.
+    players.forEach((p, i) => {
+      const x = q.x + q.w * (flat ? (i + 0.5) / 2 : 0.5), y = q.y + q.h * (flat ? 0.5 : (i + 0.5) / 2), on = !pad.shut && onPad(p, z);
+      oval(scene, x, y, 6, 6, OUT); oval(scene, x, y, 5, 5, on ? '#3fd06a' : pad.shut ? '#8a8a96' : '#fffbe0');
+      scene.font = UI_FONT(7, true); label(scene, on ? '\u2713' : p.name[0], x, y + 2.5, on ? '#ffffff' : '#3a2a10');
+    });
+  }
+  // Somebody is waiting on a square: say who still has to come.
+  function padPrompt() {
+    for (const pad of pads()) {
+      const on = players.filter(p => onPad(p, pad.zone));
+      if (!pad.shut && on.length === 1) return [on[0].name + ' is ready! ' + otherPlayer(on[0]).name + ', stand on the gold square too.', '#9dffb0'];
+    }
+    return null;
+  }
   function startSwing(p, target, kind) {
     if (target) { const dx = target.x - p.x, dy = (target.y - 6) - (p.y - 9), l = Math.hypot(dx, dy) || 1; p.face = { x: dx / l, y: dy / l }; }
     Sound.play('swing');
@@ -971,8 +1002,7 @@ const Adventure = (() => {
 
   function checkExits() {
     for (const e of ents('exit')) {
-      const inside = p => p.x >= e.zone[0] * T && p.x <= (e.zone[2] + 1) * T && p.y - 3 >= OY + e.zone[1] * T && p.y - 3 <= OY + (e.zone[3] + 1) * T;
-      const a = inside(dadP), b = inside(sonP);
+      const a = onPad(dadP, e.zone), b = onPad(sonP, e.zone);
       if (!a && !b) continue;
       if (e.need && !e.need(s)) { if (f - lastExitMsg > 150) { say(e.msg, 140); lastExitMsg = f; } continue; }
       if (a && b) {
@@ -989,13 +1019,11 @@ const Adventure = (() => {
         if (stage.checkpoint === next.id && !testRun) hooks.onCheckpoint(stageId);
         return;
       }
-      if (f % 120 === 0) say('Wait for your partner at the edge!', 100);
     }
     for (const h of ents('hidden')) {                  // an opened secret way: both walk into it
       if (!s.flags[h.id]) continue;
-      const z = [h.col, h.rows[0], h.col, h.rows[1]], a = inTiles(dadP, z), b = inTiles(sonP, z);
-      if (a && b) { enterHidden(h); return; }
-      if ((a || b) && f % 120 === 0) say('Wait for your partner, then explore together!', 100);
+      const z = [h.col, h.rows[0], h.col, h.rows[1]];
+      if (onPad(dadP, z) && onPad(sonP, z)) { enterHidden(h); return; }
     }
   }
 
@@ -1146,7 +1174,7 @@ const Adventure = (() => {
       const b = rt.blocks.find(b => Math.abs(b.x + 7 - p.x) < 24 && Math.abs(b.y + 7 - (p.y - 3)) < 24);
       if (b) return [b.who === 'dad' && p !== dadP ? 'Dad: hold ' + dadP.actName + ' to grab the stone block' : p.name + ': hold ' + p.actName + ' to grab the block', '#ffe36e'];
     }
-    return puzzles.prompt();
+    return padPrompt() || puzzles.prompt();
   }
   function drawBottom() {
     const early = roomT < 900, talker = players.find(p => ents('npc').some(n => nearNpc(p, n)));
@@ -1235,6 +1263,7 @@ const Adventure = (() => {
     if (shake && !paused) scene.translate(Math.sin(f * 2.3) * shake / 7, Math.cos(f * 3.1) * shake / 9);
     scene.drawImage(rt.bg, 0, 0, 320, 180);
     Scenery.animate(scene, rt.grid, f);
+    pads().forEach(drawPad);
     for (const q of prints) if (f - q.t < 400) oval(scene, q.x, q.y, 1.6, 1.1, 'rgba(90,130,180,' + (0.35 * (1 - (f - q.t) / 400)).toFixed(2) + ')');
     const items = [];
     const stone = !!room.dark;
@@ -1401,6 +1430,7 @@ const Adventure = (() => {
     Scenery.ambience(scene, room, rt.grid, f);
     scene.drawImage(vignette, 0, 0);
     if (room.dark) drawDark();
+    if (room.dark) { scene.globalAlpha = 0.6; pads().forEach(drawPad); scene.globalAlpha = 1; }   // the way on shows in the dark too
     if (room.dark) for (const b of bugs) { scene.globalAlpha = 0.5 + 0.5 * Math.sin(f / 14 + b.a * 3); oval(scene, b.x, b.y, 1, 1, b.c); glow(scene, b.x, b.y, 7, '200,255,110', 0.5); scene.globalAlpha = 1; }
     scene.restore();
 
