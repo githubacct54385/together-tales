@@ -4,13 +4,14 @@ const Scenery = (() => {
   const T = 16, OY = 2, COLS = 20, ROWS = 11;
   // A steady "random" number for a spot, so a room always looks the same.
   const noise = (a, b, c) => { let n = (a * 374761393 + b * 668265263 + (c || 0) * 1442695041) | 0; n = Math.imul(n ^ (n >>> 13), 1274126177); return ((n ^ (n >>> 16)) >>> 0) / 4294967296; };
-  const themeOf = (room, g) => ['mountain', 'tundra', 'desert', 'tomb'].includes(room.theme) ? room.theme : (room.dark || g[0][0] === '#') ? 'cave' : 'village';
+  const themeOf = (room, g) => ['mountain', 'tundra', 'desert', 'tomb', 'moon'].includes(room.theme) ? room.theme : (room.dark || g[0][0] === '#') ? 'cave' : 'village';
   const at = (g, x, y) => (g[y] || [])[x];
 
   const GROUND = {
     village: { base: '#74b553', patch: ['rgba(150,208,96,0.33)', 'rgba(66,142,70,0.26)'], speck: ['#5a9c42', '#98d26c', '#4f9040'] },
     mountain: { base: '#a98a70', patch: ['rgba(214,180,140,0.3)', 'rgba(110,70,66,0.24)'], speck: ['#866a58', '#c9ab8c', '#76594c'] },
     tundra: { base: '#dcebf6', patch: ['rgba(255,255,255,0.55)', 'rgba(130,170,212,0.22)'], speck: ['#b4cde4', '#ffffff', '#c2d8ec'] },
+    moon: { base: '#9498b4', patch: ['rgba(214,218,240,0.28)', 'rgba(70,74,110,0.24)'], speck: ['#767a98', '#c4c8de', '#6c7090'] },
     desert: { base: '#e8c988', patch: ['rgba(255,236,180,0.45)', 'rgba(196,148,82,0.24)'], speck: ['#c9a460', '#f6e2ac', '#d4b070'] },
     tomb: { base: '#8d7452', patch: ['rgba(196,166,112,0.28)', 'rgba(60,40,26,0.24)'], speck: ['#705a3e', '#b0946a', '#66503a'] },
     cave: { base: '#3b3a52', patch: ['rgba(98,100,150,0.2)', 'rgba(20,18,40,0.3)'], speck: ['#2a2940', '#565574', '#23223a'] },
@@ -19,6 +20,7 @@ const Scenery = (() => {
     village: ['#8f93ab', '#6c6f8a', '#4a4b66', '#25243a'],
     mountain: ['#c4936f', '#94674f', '#684536', '#2e1c1c'],
     tundra: ['#e8f8ff', '#a0c4e0', '#6a90b8', '#2e486c'],
+    moon: ['#c0c4dc', '#8a8eae', '#5c6082', '#262844'],
     desert: ['#f0d8a0', '#cfa868', '#9a7440', '#4a3418'],
     tomb: ['#d8b878', '#a8885a', '#6e5636', '#2e2012'],
     cave: ['#77769c', '#54536f', '#38374f', '#181728'],
@@ -59,6 +61,9 @@ const Scenery = (() => {
     } else if (theme === 'tomb') {
       x2.fillStyle = 'rgba(50,32,16,0.2)'; x2.fillRect(x, y, T, 0.7); x2.fillRect(x + ((ty % 2) * 8), y, 0.7, T);
       if (n > 0.93) pebble(x2, dx, dy, 1.6, ['#d8b878', '#6e5636']);
+    } else if (theme === 'moon') {
+      if (n > 0.9) { const r = 2 + noise(seed, tx + 3, ty) * 3; oval(x2, dx, dy, r, r * 0.6, '#6a6e8e'); oval(x2, dx, dy + 0.7, r * 0.75, r * 0.4, '#8488a6'); }
+      else if (n < 0.04) pebble(x2, dx, dy, 1.6, ['#ffe98a', '#d8b840']);
     } else if (theme === 'tundra') {
       if (n > 0.93) { oval(x2, dx, dy, 4, 2.2, '#f8fdff'); oval(x2, dx + 1, dy + 0.8, 3, 1.2, '#c4dcf0'); }
       else if (n < 0.03) for (let k = -1; k <= 1; k++) poly(x2, [[dx + k - 0.4, dy + 2], [dx + k * 2.4, dy - 2.5], [dx + k + 0.4, dy + 2]], '#8a9a78');
@@ -196,6 +201,11 @@ const Scenery = (() => {
       else if (ch === 'C') chasm(x2, g, tx, ty, x, y);
       else if (ch === 'b') planks(x2, x, y, tx, ty);
       else if (ch === 'g') gap(x2, theme, x, y);
+      else if (ch === 'H') {                                             // a high cheese ledge
+        pill(x2, x, y + 4, T, T - 2, 2, '#7a5410'); pill(x2, x, y, T, T - 3, 2, '#ffd23e');
+        x2.fillStyle = '#fff6a8'; x2.fillRect(x + 1, y + 0.8, T - 2, 1.2);
+        oval(x2, x + 5 + noise(tx, ty, 1) * 6, y + 6 + noise(ty, tx, 2) * 4, 2.4, 1.6, '#c9901a');
+      }
       else if (ch !== 'T') {
         litter(x2, theme, x, y, tx, ty, seed);
         x2.fillStyle = 'rgba(10,8,30,0.18)';                             // the shade a wall throws
@@ -274,6 +284,11 @@ const Scenery = (() => {
       for (let i = 0; i < 22; i++) {                                     // blowing sand
         const x = (noise(i, 3) * 320 + f * (0.5 + noise(i, 1) * 0.6)) % 340 - 10, y = noise(i, 2) * 180 + Math.sin(f / 30 + i) * 3;
         ctx.fillStyle = 'rgba(255,238,190,0.7)'; ctx.fillRect(x, y, 2.4, 0.7);
+      }
+    } else if (theme === 'moon') {
+      for (let i = 0; i < 24; i++) {                                     // twinkling star dust
+        const k = Math.sin(f / 24 + i * 1.7); if (k <= 0) continue;
+        ctx.globalAlpha = k * 0.8; oval(ctx, noise(i, 3) * 320, noise(i, 2) * 180, 0.8, 0.8, '#ffffff'); ctx.globalAlpha = 1;
       }
     } else if (theme === 'tomb') {
       for (let i = 0; i < 14; i++) {                                     // slow golden dust

@@ -1,6 +1,6 @@
 # Instructions for AI agents
 
-Together Tales is a two-player browser game for a parent and their 6-year-old, played on one keyboard. Read `docs/SPEC.md`, `docs/PLAN.md`, `docs/CHAPTER_TWO.md`, `docs/CHAPTER_THREE.md`, `docs/CHAPTER_FOUR.md` and `docs/REPLAY.md` (the newer plans; they win where they differ) before changing gameplay. Keep the game friendly to a first-time gamer.
+Together Tales is a two-player browser game for a parent and their 6-year-old, played on one keyboard. Read `docs/SPEC.md`, `docs/PLAN.md`, `docs/CHAPTER_TWO.md`, `docs/CHAPTER_THREE.md`, `docs/CHAPTER_FOUR.md`, `docs/CHAPTER_FIVE.md` and `docs/REPLAY.md` (the newer plans; they win where they differ) before changing gameplay. Keep the game friendly to a first-time gamer.
 
 ## How we work
 - **Use pull requests.** Never push to `main`. Make a branch, open a pull request, and describe what changed and how you tested it.
@@ -45,7 +45,7 @@ Every `exit` is painted on the floor as a square with one mark per hero, and sta
 `main` should be protected: pull requests required, the `test` check must pass, no force pushes. Two-factor sign-in and secret scanning should be on for the account and repo.
 
 ## Controls
-Dad: arrow keys to move, Right Shift or `/` to swipe. Son: W A S D to move, E to swipe. Esc or P pauses. In Chapter Two, Dad switches the hammer between fire and ice with Enter (Q when sides are swapped). The family can swap which side each uses (menu setting), so never write a key name into a hint: take it from `Options.controls()`. Keep the two sides of the keyboard separate and don't add shared keys.
+Dad: arrow keys to move, Right Shift or `/` to swipe. Son: W A S D to move, E to swipe. Esc or P pauses. In Chapter Five (on the moon only), the son holds his action key to fly the jetpack and Dad presses his to throw the lasso. In Chapter Two, Dad switches the hammer between fire and ice with Enter (Q when sides are swapped). The family can swap which side each uses (menu setting), so never write a key name into a hint: take it from `Options.controls()`. Keep the two sides of the keyboard separate and don't add shared keys.
 
 ## Names
 The game's title is "Together Tales". The repository is named `village-game` and its URL stays that way.

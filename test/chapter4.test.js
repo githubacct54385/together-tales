@@ -16,7 +16,7 @@ function load() {
     localStorage: { getItem: k => store[k] || null, setItem: (k, v) => { store[k] = v; } },
     performance: { now: () => 0 }, requestAnimationFrame() {}, Math,
   });
-  for (const f of ['art', 'scenery', 'sound', 'save', 'options', 'shop', 'stages', 'map', 'pause', 'chapter1', 'chapter2', 'chapter3', 'chapter4', 'chests', 'scarabs', 'puzzles', 'adventure', 'sled']) {
+  for (const f of ['art', 'scenery', 'sound', 'save', 'options', 'shop', 'stages', 'map', 'pause', 'chapter1', 'chapter2', 'chapter3', 'chapter4', 'chests', 'scarabs', 'chapter5', 'puzzles', 'space', 'adventure', 'sled']) {
     vm.runInContext(fs.readFileSync(path.join(__dirname, '..', 'src', f + '.js'), 'utf8'), box, { filename: f + '.js' });
   }
   return vm.runInContext('({ Adventure, Stages, Chapter1, Save, Puzzles, Scarabs })', box);

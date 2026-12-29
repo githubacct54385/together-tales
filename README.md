@@ -23,6 +23,8 @@ This is a **first draft of Chapters One, Two and Three**. New Game starts at the
 
 **Chapter Four, the Pharaoh's Mystery** (stages 20 to 28) starts when Chapter Three is finished: a desert village, the **Sun Mirror** for the son, the Lost Dunes where a wrong turn blows you back, a pyramid full of puzzles, a pharaoh to outsmart and a boulder to outrun. The mirror also wakes six golden suns hidden in the earlier chapters. See [the Chapter Four notes](docs/CHAPTER_FOUR.md) (spoilers).
 
+**Chapter Five, the Cheesy Moon** (stages 29 to 36) starts when Chapter Four is finished: Munchkin the Moon Mouse needs help, so you build a cheese rocket, fill it with stinky cheese and fly to the moon. There the son gets a **cheese jetpack** and Dad a **star lasso**, and together they take on a space owl with an eye patch. See [the Chapter Five notes](docs/CHAPTER_FIVE.md) (spoilers).
+
 Dad is strong (he pushes rocks and carries planks) and the son is small (he squeezes through narrow gaps and digs). Every puzzle needs both of you. See [the plan](docs/PLAN.md), and [decisions and open questions](docs/OPEN_QUESTIONS.md) from the first full build.
 
 ![Meet the Fishmonger](docs/screenshots/stage1-fishmonger.png)
