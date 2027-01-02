@@ -234,18 +234,49 @@ test('stage 17: going over the edge only goes back a short way, and the ride can
   assert.equal(done.completed, 17);
 });
 
-test('stage 18: six pieces off the Snow Giant, then the rope, then the yeti', () => {
-  const { d, done } = sledGame(18);
-  d.put(20, 170); d.key(SON); d.step(40);
-  assert.equal(d.state().knocked, 0, 'not from the wrong place');
-  for (let i = 0; i < 6; i++) {
+// Drive to the glowing circle and throw twice: once to loosen the piece, once to pop it.
+function popOne(d) {
+  for (let i = 0; i < 600 && d.state().guard; i++) d.step(1);
+  assert.equal(d.state().guard, false, 'the frost bubble breaks by itself');
+  const n = d.state().knocked;
+  for (let hit = 0; hit < 2; hit++) {
     const to = d.driveTo();
-    d.put(to.x, to.y); d.step(25); d.put(to.x, to.y); d.key(SON); d.step(40);
-    assert.equal(d.state().knocked, i + 1, d.state().toast);
+    d.put(to.x, to.y); d.step(25); d.put(to.x, to.y); d.key(SON); d.step(25);
   }
+  assert.equal(d.state().knocked, n + 1, d.state().toast);
+}
+function throwRope(d) {
   d.put(20, 170); d.key(SON); d.step(40);
   assert.equal(d.state().state, 'play', 'the rope does not reach from far away');
   d.put(100, 96); d.key(SON); d.step(80);
+}
+
+test('stage 18: six faces off the Snow Giant, the rope, three ice crystals, the rope again, then the yeti', () => {
+  const { d, done } = sledGame(18);
+  d.put(20, 170); d.key(SON); d.step(40);
+  assert.equal(d.state().loose, false, 'not from the wrong place');
+  const to = d.driveTo();
+  d.put(to.x, to.y); d.step(25); d.put(to.x, to.y); d.key(SON); d.step(25);
+  assert.deepEqual([d.state().knocked, d.state().loose], [0, true], 'one hit only loosens it');
+  d.put(to.x, to.y); d.key(SON); d.step(25);
+  assert.deepEqual([d.state().knocked, d.state().guard], [1, true]);
+  const next = d.driveTo();
+  d.put(next.x, next.y); d.step(25); d.key(SON); d.step(25);
+  assert.equal(d.state().loose, false, 'nothing gets through the frost bubble');
+  for (let i = 1; i < 6; i++) popOne(d);
+  throwRope(d);
+  assert.equal(d.state().state, 'up', 'he gets back up once');
+  d.step(200);
+  assert.deepEqual([d.state().state, d.state().tripped], ['play', true]);
+  let twoAtOnce = false;
+  for (let i = 0; i < 600 && !twoAtOnce; i++) { d.step(1); twoAtOnce = !!(d.state().slam && d.state().slam.two); }
+  assert.ok(twoAtOnce);
+  const slam = d.state().slam;
+  assert.ok(slam.t >= 120, 'at least two seconds of warning');
+  assert.ok(Math.hypot(slam.x - slam.two.x, slam.y - slam.two.y) > 48, 'room between the two circles');
+  for (let i = 0; i < 3; i++) popOne(d);
+  assert.equal(d.state().knocked, 9);
+  throwRope(d);
   assert.equal(d.state().state, 'ending');
   for (let i = 0; i < 3; i++) { d.step(40); d.key(DAD); }
   assert.equal(d.state().state, 'won');
