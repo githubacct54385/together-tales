@@ -151,6 +151,10 @@ const Adventure = (() => {
       case 'bottle-message': rect(ctx, x - 4, y - 4, 8, 11, ['#d8fff0', '#7fd0b0', '#3f8a72', OUT]); rect(ctx, x - 2, y - 8, 4, 4, ['#d8fff0', '#7fd0b0', '#3f8a72', OUT]); ctx.fillStyle = '#fffbe0'; ctx.fillRect(x - 2, y - 2, 4, 6); break;
       case 'wind-up-frog': sphere(ctx, x, y + 2, 6, 4, LEAF2); sphere(ctx, x - 3, y - 3, 2.5, 2.5, LEAF2); sphere(ctx, x + 3, y - 3, 2.5, 2.5, LEAF2); rect(ctx, x + 5, y - 1, 5, 2, GOLD); break;
       case 'singing-shell': sphere(ctx, x, y + 1, 6, 5, ['#ffe4ee', '#f4a6c0', '#a8507a', OUT]); ctx.fillStyle = OUT; for (let i = -3; i <= 3; i += 3) ctx.fillRect(x + i, y - 2, 1, 6); break;
+      case 'jar': rect(ctx, x - 5, y - 5, 10, 12, ['#eaffff', '#a8ecf4', '#4aa8c0', OUT]); rect(ctx, x - 4, y - 8, 8, 3, WOOD); ctx.fillStyle = '#d6ff7a'; ctx.fillRect(x - 2, y - 1, 2, 2); ctx.fillRect(x + 1, y + 2, 2, 2); break;
+      case 'shell': sphere(ctx, x, y + 1, 8, 7, ['#ffe4ee', '#f4a6c0', '#a8507a', OUT]); ctx.fillStyle = '#a8507a'; for (let i = -4; i <= 4; i += 4) ctx.fillRect(x + i, y - 3, 1, 8); break;
+      case 'map-two': rect(ctx, x - 7, y - 5, 14, 11, ['#fff6d8', '#e8d4a0', '#a8884c', OUT]); ctx.fillStyle = '#b4533c'; ctx.fillRect(x - 3, y - 1, 2, 2); ctx.fillRect(x + 1, y + 1, 2, 2); break;
+      case 'singing-geode': sphere(ctx, x, y + 1, 7, 6, ['#c8c8d8', '#8a8aa0', '#55556c', OUT]); poly(ctx, [[x - 4, y + 2], [x, y - 4], [x + 4, y + 2]], '#c6a8ff'); break;
       case 'flour': rect(ctx, x - 6, y - 7, 12, 14, ['#ffffff', '#ececec', '#b0b0b0', OUT]); ctx.fillStyle = OUT; ctx.fillRect(x - 3, y - 7, 6, 2); break;
       case 'mirror': sphere(ctx, x, y - 2, 6, 6, GOLD); oval(ctx, x, y - 2, 3.8, 3.8, '#e8ffff'); rect(ctx, x - 1.5, y + 3, 3, 6, GOLD); break;
       case 'bell-gap': case 'bell-snow': sphere(ctx, x, y, 4.5, 4.5, GOLD); rect(ctx, x - 5, y + 2, 10, 3, GOLD); break;
@@ -268,6 +272,13 @@ const Adventure = (() => {
     hurtBoss: bo => hurtBoss(bo),
   });
 
+  const sky = Sky.make({
+    room: () => room, rt: () => rt, s: () => s, f: () => f, dadP, sonP, keys: () => KEYS,
+    say: (t, n) => say(t, n), burst: (x, y, c, n) => burst(x, y, c, n), hasTool: t => hasTool(t),
+    blocked: (who, x, y) => solidsAt({ x: x - 4, y: y - 6, w: 8, h: 6 }, who),
+    hurtBoss: bo => hurtBoss(bo),
+  });
+
   const cave = Cave.make({
     room: () => room, rt: () => rt, s: () => s, f: () => f, dadP, sonP,
     say: (t, n) => say(t, n), burst: (x, y, c, n) => burst(x, y, c, n), hasTool: t => hasTool(t),
@@ -325,7 +336,7 @@ const Adventure = (() => {
   // Stand both players somewhere new, with nothing in their hands.
   function arrive(dadAt, sonAt, silent) {
     roomT = 0; shake = 0; sonTried = 0; fade = silent ? 0 : 24; particles = []; prints = [];
-    for (const p of players) { p.zip = null; p.sw = null; p.kb = null; p.grab = null; p.fly = false; p.drift = null; p.hurtT = 0; p.face = { x: 1, y: 0 }; }
+    for (const p of players) { p.zip = null; p.sw = null; p.kb = null; p.grab = null; p.fly = false; p.drift = null; p.ride = false; p.gliding = false; p.hurtT = 0; p.face = { x: 1, y: 0 }; }
     dadP.x = dadAt[0]; dadP.y = dadAt[1]; sonP.x = sonAt[0]; sonP.y = sonAt[1];
     bugs = Array.from({ length: room.dark ? 7 : 4 }, (_, i) => ({ x: 40 + ((i * 97 + room.id.charCodeAt(0) * 13) % 240), y: 30 + ((i * 53) % 110), a: i * 1.7, c: room.dark ? '#d6ff7a' : ['#ff9ab0', '#ffe36e', '#ffffff', '#c6a8ff'][i % 4] }));
   }
@@ -335,6 +346,7 @@ const Adventure = (() => {
     rt.fly = [];
     puzzles.enter();
     space.enter();
+    sky.enter();
     cave.enter();
     s.gateOpen = {}; s.cargo = s.cargo || { dad: null, son: null }; s.carry = false; s.water = false; s.planks = s.planks || 0; s.hands = { dad: null, son: null };
     rt.bg = Scenery.paint(r, rt.grid);
@@ -582,6 +594,7 @@ const Adventure = (() => {
     if (bo.hp > 0) { say('Hit! ' + bo.hp + (bo.hp === 1 ? ' more hit' : ' more hits') + '!', 120); return; }
     Sound.play('victory'); bo.state = 'dead'; s.flags[bo.flag] = true; drop(bo.x, bo.y - 24, 10); burst(bo.x, bo.y - 14, '#ffe36e', 40);
     if (bo.reward) { api.collect(bo.reward); say('You beat the ' + bo.name + '! A shiny crown drops. Walk on to the right!', 300); }
+    else if (bo.kind === 'condor') say('Whew! He is calm now. Put the egg back in the nest, both of you!', 320);
     else if (bo.kind === 'pharaoh') say('"ENOUGH!" The pharaoh sits down in a huff. Uh oh... the tomb is rumbling!', 300);
     else if (bo.kind === 'owl') say('"Hoo hoo... sorry! Have your cheesiness back!" The moon glows yellow!', 320);
     else say('You beat the ' + bo.name + '! The road is clear. Walk on to the right!', 300);
@@ -627,7 +640,7 @@ const Adventure = (() => {
     if (bo.r > 330) { bo.state = 'walk'; bo.cd = 300; bo.dome = null; }
   }
   const nearSpring = p => ents('spring').some(q => rt.dug[q.id] && Math.abs(p.x - tileCx(q.col)) < 24 && Math.abs(p.y - 3 - tileCy(q.row)) < 22);
-  const bossNear = (p, bo) => bo && bo.kind !== 'ember' && bo.kind !== 'owl' && bo.state !== 'dead' && (!bo.after || !!s.flags[bo.after]) && Math.abs(bo.x - p.x) < 36 && Math.abs(bo.y - p.y) < 26;
+  const bossNear = (p, bo) => bo && bo.kind !== 'ember' && bo.kind !== 'owl' && bo.kind !== 'condor' && bo.state !== 'dead' && (!bo.after || !!s.flags[bo.after]) && Math.abs(bo.x - p.x) < 36 && Math.abs(bo.y - p.y) < 26;
   const emberNear = (p, bo) => bo && bo.kind === 'ember' && bo.state !== 'dead' && Math.abs(bo.x - p.x) < 52 && Math.abs(bo.y - p.y) < 36;
   const awake = bo => !!bo && bo.state !== 'dead' && (!bo.after || !!s.flags[bo.after]);
   function updateBoss() {
@@ -636,7 +649,7 @@ const Adventure = (() => {
     bo.t++; if (bo.flash > 0) bo.flash--; if (bo.hitCd > 0) bo.hitCd--;
     if (bo.state === 'stun') { if (--bo.stunT <= 0) { bo.state = 'walk'; bo.cd = 260; } return; }
     if (bo.state === 'telegraph') {
-      bo.tt--; bo.jump = bo.kind === 'ember' || bo.kind === 'owl' ? 0 : bo.tt < 14 ? Math.max(0, bo.tt) * 1.2 : Math.min(14, (170 - bo.tt) * 0.5);
+      bo.tt--; bo.jump = bo.kind === 'ember' || bo.kind === 'owl' || bo.kind === 'condor' ? 0 : bo.tt < 14 ? Math.max(0, bo.tt) * 1.2 : Math.min(14, (170 - bo.tt) * 0.5);
       if (bo.tt <= 0) {                                                  // slam! anyone inside the circle is bounced away
         Sound.play('slam'); shake = 16; bo.jump = 0; bo.state = 'recover'; bo.rec = 70; bo.guard = false;
         const marks = [[bo.tx, bo.ty]].concat(bo.second ? [bo.second] : []);
@@ -666,7 +679,7 @@ const Adventure = (() => {
       const tgt = players[bo.n++ % 2];
       Sound.play('warn'); bo.state = 'telegraph'; bo.tt = 170; bo.tx = tgt.x; bo.ty = tgt.y - 3;
       const other = otherPlayer(tgt);
-      bo.second = (bo.kind === 'ember' && bo.hp === 1) || (bo.kind === 'owl' && bo.hp <= 3) ? [other.x, other.y - 3] : null;   // near the end they throw two at once
+      bo.second = (bo.kind === 'ember' && bo.hp === 1) || ((bo.kind === 'owl' || bo.kind === 'condor') && bo.hp <= 3) ? [other.x, other.y - 3] : null;   // near the end they throw two at once
       if (!s.flags.bossWarn) { s.flags.bossWarn = true; say('Look out! A red circle! Step out of it before it lands.', 260); }
     }
   }
@@ -716,6 +729,7 @@ const Adventure = (() => {
   function interact(p) {
     if (p === dadP && rt.boss && rt.boss.kind === 'ember' && puffing(rt.boss) && hasTool('hammer')) { raiseIce(rt.boss); return; }
     if (swingAtEnemy(p)) return;
+    if (sky.act(p)) return;
     if (space.act(p)) return;
     if (cave.act(p)) return;
     if (puzzles.act(p)) return;
@@ -960,7 +974,7 @@ const Adventure = (() => {
     for (const tg of ents('tug')) if (!s.flags[tg.id] && near(p, tg.at, 26, 22)) {
       tugAt[p.who] = f;
       if (Math.abs(tugAt.dad - tugAt.son) <= 90 && near(dadP, tg.at, 26, 22) && near(sonP, tg.at, 26, 22)) {
-        Sound.play('gate'); Sound.play('solved'); s.flags[tg.id] = true; burst(tileCx(tg.col), tileCy(5), '#ffe36e', 24); say('HEAVE! The village gate swings open!', 260);
+        Sound.play('gate'); Sound.play('solved'); s.flags[tg.id] = true; burst(tileCx(tg.col), tileCy(5), '#ffe36e', 24); say(tg.msg || 'HEAVE! The village gate swings open!', 260);
       } else { Sound.play('thunk', 0.3); say('Heave! ...now your partner needs to pull too!', 150); }
       return true;
     }
@@ -1104,11 +1118,11 @@ const Adventure = (() => {
     particles = particles.filter(q => q.t > 0);
     if (mode === 'complete' || mode === 'finish') doneT++;
     if (doneT === 1) Sound.play('victory', 2);
-    Sound.music(awake(rt.boss) ? 'boss' : room.music ? room.music : room.theme === 'desert' || room.theme === 'tomb' ? 'desert' : room.theme === 'moon' ? 'space' : room.theme === 'tundra' ? 'tundra' : room.dark ? 'cave' : room.theme === 'mountain' ? 'mountain' : 'village');
+    Sound.music(awake(rt.boss) ? 'boss' : room.music ? room.music : room.theme === 'desert' || room.theme === 'tomb' ? 'desert' : room.theme === 'moon' ? 'space' : room.theme === 'sky' ? 'garden' : room.theme === 'tundra' ? 'tundra' : room.dark ? 'cave' : room.theme === 'mountain' ? 'mountain' : 'village');
     if (mode !== 'play') return;
 
     for (const p of players) {
-      if (p.drift || cave.locked(p)) { p.moving = 0; continue; }
+      if (p.drift || p.ride || cave.locked(p)) { p.moving = 0; continue; }
       if (p.zip) { const z = p.zip, e = ++z.t / z.dur; p.x = z.x0 + (z.x1 - z.x0) * e; p.y = z.y0 + (z.y1 - z.y0) * e - Math.sin(e * Math.PI) * 6; if (z.t >= z.dur) { p.x = z.x1; p.y = z.y1; p.zip = null; Sound.play('thunk'); burst(p.x, p.y, '#cfe4f2', 8);
         if (z.far && !rt.ropes[z.k]) { rt.ropes[z.k] = true; say('The rope is tied! Press ACTION at either end to cross, both of you.', 320); } } continue; }
       if (p.sw && ++p.sw.t >= p.sw.dur) p.sw = null;
@@ -1128,7 +1142,7 @@ const Adventure = (() => {
     updateEnemies(); updateBoss(); updateBalls(); slideBlocks(); updateSpouts();
     if (hasTool('hook') && !s.flags.hookHint && players.some(p => ents('post').some(po => inTiles(p, po.from)))) { s.flags.hookHint = true; say('A glowing post! Son: press ACTION to throw the grappling hook. The rope stays tied!', 320); }
     if (!hasTool('boots') && !s.flags.bootsHint && players.some(p => [-9, 0, 9].some(dx => (rt.grid[Math.floor((p.y - 3 - OY) / T)] || [])[Math.floor((p.x + dx) / T)] === 'L'))) { s.flags.bootsHint = true; say('Cooled lava! It is too hot to walk on without special boots.', 220); }
-    puzzles.update(); space.update(); cave.update(); updateGates(); pickups(); updateCoins(); checkExits();
+    puzzles.update(); sky.update(); space.update(); cave.update(); updateGates(); pickups(); updateCoins(); checkExits();
     if (!s.completePending && room.hint && roomT === 1100 && !Object.values(s.gateOpen).some(Boolean)) say(room.hint, 420);
     if (s.completePending) { s.completePending = false; mode = 'complete'; doneT = 0; }
   }
@@ -1196,7 +1210,7 @@ const Adventure = (() => {
       const b = rt.blocks.find(b => Math.abs(b.x + 7 - p.x) < 24 && Math.abs(b.y + 7 - (p.y - 3)) < 24);
       if (b) return [b.who === 'dad' && p !== dadP ? 'Dad: hold ' + dadP.actName + ' to grab the stone block' : p.name + ': hold ' + p.actName + ' to grab the block', '#ffe36e'];
     }
-    return space.prompt() || cave.prompt() || padPrompt() || puzzles.prompt();
+    return sky.prompt() || space.prompt() || cave.prompt() || padPrompt() || puzzles.prompt();
   }
   function drawBottom() {
     const early = roomT < 900, talker = players.find(p => ents('npc').some(n => nearNpc(p, n)));
@@ -1376,6 +1390,9 @@ const Adventure = (() => {
           const e = 1 - bo.tt / 50;
           Space.missileArt(scene, bo.x + (mx - bo.x) * e, bo.y - 30 + (my - bo.y + 30) * e - Math.sin(e * Math.PI) * 30);
         } });
+        if (bo.kind === 'condor' && bo.tt < 20) for (const [mx, my] of [[bo.tx, bo.ty]].concat(bo.second ? [bo.second] : [])) items.push({ y: 999, draw: () => {   // lightning
+          scene.strokeStyle = '#fff6a8'; scene.lineWidth = 2.5; scene.beginPath(); scene.moveTo(mx + 6, 4); scene.lineTo(mx - 5, my - 30); scene.lineTo(mx + 5, my - 30); scene.lineTo(mx, my + 2); scene.stroke();
+        } });
         if (bo.kind === 'ember' && bo.tt < 50) for (const [mx, my] of [[bo.tx, bo.ty]].concat(bo.second ? [bo.second] : [])) items.push({ y: 999, draw: () => {   // the fireball arcs over
           const e = 1 - bo.tt / 50;
           flame(scene, Math.round(bo.x + (mx - bo.x) * e), Math.round(bo.y - 24 + (my - bo.y + 24) * e - Math.sin(e * Math.PI) * 30), f);
@@ -1399,10 +1416,11 @@ const Adventure = (() => {
         scene.strokeStyle = '#e8ffff'; scene.lineWidth = 2; scene.beginPath(); scene.arc(x, y, DOME, 0, 6.3); scene.stroke();
         for (let i = 0; i < 8; i++) sphere(scene, x + Math.cos(i * 0.785) * DOME, y + Math.sin(i * 0.785) * DOME, 3, 4, ICE);
       } });
-      items.push({ y: bo.y, draw: () => (bo.kind === 'ember' ? emberArt : bo.kind === 'crab' ? crabArt : bo.kind === 'pharaoh' ? pharaohArt : bo.kind === 'owl' ? Space.owlArt : kingArt)(scene, Math.round(bo.x), Math.round(bo.y), f, stunned, bo.jump, bo.flash > 0 && bo.flash % 4 < 2, bo.guard) });
+      items.push({ y: bo.y, draw: () => (bo.kind === 'ember' ? emberArt : bo.kind === 'crab' ? crabArt : bo.kind === 'pharaoh' ? pharaohArt : bo.kind === 'owl' ? Space.owlArt : bo.kind === 'condor' ? Sky.condorArt : kingArt)(scene, Math.round(bo.x), Math.round(bo.y), f, stunned, bo.jump, bo.flash > 0 && bo.flash % 4 < 2, bo.guard) });
     }
     puzzles.draw(scene, items, f);
     space.draw(scene, items, f);
+    sky.draw(scene, items, f);
     cave.draw(scene, items, f);
     ents('post').forEach((po, k) => { if (rt.ropes[k]) items.push({ y: 1, draw: () => {
       const y = OY + po.row * T + 8, a = tileCx(po.home[0]), b = tileCx(po.col), x0 = Math.min(a, b), x1 = Math.max(a, b);
@@ -1439,9 +1457,11 @@ const Adventure = (() => {
     for (const p of players) items.push({ y: cave.riding() ? p.y + 20 : p.y, draw: () => {
       const walking = p.moving > 0 || p.zip;
       const still = roomT < 2 || (!walking && !p.sw && roomT % 600 > 420);   // after standing a while they look out at you
-      const up = p.fly ? 9 + Math.sin(f / 6) : p.drift ? 6 : 0;
-      if (up) { shadow(scene, p.x, p.y, 11); for (const d of [-5, 5]) { oval(scene, p.x + d, p.y - up + 1 - 6, 2.2, 3, '#ffd23e'); oval(scene, p.x + d, p.y - up + 2, 1.6, 2.6 + (f % 6) / 3, '#ffb020'); } }
+      const up = p.fly ? 9 + Math.sin(f / 6) : p.drift ? 6 : 0, aloft = room.theme === 'sky';
+      if (up) shadow(scene, p.x, p.y, 11);
+      if (up && !aloft) { for (const d of [-5, 5]) { oval(scene, p.x + d, p.y - up + 1 - 6, 2.2, 3, '#ffd23e'); oval(scene, p.x + d, p.y - up + 2, 1.6, 2.6 + (f % 6) / 3, '#ffb020'); } }
       p.sprite(scene, p.x, p.y - up, { face: still ? { x: 0, y: 1 } : p.face, walk: walking && !up ? f + (p === sonP ? 7 : 0) : 0, t: f });
+      if (up && aloft) sky.wing(scene, p.x, p.y - up);
       if (p === sonP && hasTool('mirror') && !p.sw) { oval(scene, p.x + 7, p.y - 9, 3.4, 3.4, OUT); oval(scene, p.x + 7, p.y - 9, 2.6, 2.6, '#f0c53c'); oval(scene, p.x + 7, p.y - 9, 1.6, 1.6, '#e8ffff'); }
       if (s.hands[p.who]) pieceArt(scene, s.hands[p.who], Math.round(p.x), Math.round(p.y) - 33, 1.3);
       if (p === sonP && hasTool('launcher') && snowy()) for (let k = 0; k < (s.ammo || 0); k++) oval(scene, p.x - 6 + k * 3, p.y + 3, 1.2, 1.2, '#4a90d0');
@@ -1455,6 +1475,7 @@ const Adventure = (() => {
       for (let k = 0; k <= n; k++) { scene.fillStyle = k % 2 ? ROPE[1] : ROPE[0]; scene.fillRect(Math.round(sx + (tx - sx) * k / n), Math.round(sy + (ty - sy) * k / n), 2, 2); }
     }
     space.drawOver(scene);
+    sky.drawOver(scene);
     cave.drawOver(scene, f);
     drawLights(); drawParticles();
     for (const q of rt.fly) coinArt(scene, q.x, q.y, f * 3 + q.x);
@@ -1473,7 +1494,7 @@ const Adventure = (() => {
     scene.font = UI_FONT(7, true);
 
     // small reminders sit on the back wall, which nobody can walk on
-    if (hasTool('hammer') && !(awake(rt.boss) && rt.boss.kind === 'owl')) {   // which mood the hammer is in, and the key that changes it
+    if (hasTool('hammer') && !(awake(rt.boss) && (rt.boss.kind === 'owl' || rt.boss.kind === 'condor'))) {   // which mood the hammer is in, and the key that changes it
       const fire = s.hammer === 'fire', txt = 'HAMMER: ' + (fire ? 'FIRE' : 'ICE') + ' (' + dadP.modeName + ')';
       const w = scene.measureText(txt).width + 18;
       panel(scene, 3, 3, w, 12, fire ? '#e8701a' : '#5cc8ee');
@@ -1481,6 +1502,7 @@ const Adventure = (() => {
       label(scene, txt, 15, 11.4, fire ? '#ffc040' : '#a8ecff', 'left');
     }
     space.drawGauge(scene);
+    sky.drawGauge(scene);
     const purse = String(Wallet.coins()), pw = scene.measureText(purse).width + 17, px = (s.keys > 0 ? 266 : 317) - pw;
     panel(scene, px, 2, pw, 13); coinArt(scene, px + 7, 8.5, 0); label(scene, purse, px + 13, 11, '#ffe36e', 'left');
     if (s.keys > 0) { panel(scene, 270, 2, 47, 13); keyArt(scene, 281, 8.5); label(scene, 'x ' + s.keys, 297, 11, '#fffbe0', 'left'); }
@@ -1510,7 +1532,7 @@ const Adventure = (() => {
       scene.font = UI_FONT(12, true); centered('Stage ' + stageId + ' complete!', 50, '#ffe36e');
       scene.font = UI_FONT(9); centered(stage.name, 66);
       let y = 86;
-      for (const t of s.gotTools) { centered('You got: ' + ({ net: 'the fishing net', shovel: 'the shovel', lantern: 'the lantern', hook: 'the grappling hook', hammer: 'the Fire and Ice Hammer', boots: 'the lava boots', launcher: 'the snowball launcher', mirror: 'the Sun Mirror', jetpack: 'the cheese jetpack', lasso: 'the star lasso' }[t] || t) + '!', y, '#9dffb0'); y += 12; }
+      for (const t of s.gotTools) { centered('You got: ' + ({ net: 'the fishing net', shovel: 'the shovel', lantern: 'the lantern', hook: 'the grappling hook', hammer: 'the Fire and Ice Hammer', boots: 'the lava boots', launcher: 'the snowball launcher', mirror: 'the Sun Mirror', jetpack: 'the cheese jetpack', lasso: 'the star lasso', glider: 'the feather glider', bellows: 'the wind bellows', jar: 'the Glow Jar', shell: 'the Shell Shield' }[t] || t) + '!', y, '#9dffb0'); y += 12; }
       for (const id of s.gotItems) { centered('Found: ' + Chapter1.COLLECTIBLES[id].name, y, '#ffd34d'); y += 12; }
       if (doneT > 60) { scene.font = UI_FONT(8, true); centered(testRun ? 'Press ACTION to go back to the menu' : 'Press ACTION to go on', 150, '#ffe36e'); }
     }
@@ -1551,6 +1573,7 @@ const Adventure = (() => {
     if (n.kind === 'pharaoh') return (ctx, x, y) => pharaohArt(ctx, x, y, f, false, 0, false);
     if (n.kind === 'beetle' || n.kind === 'mews' || n.kind === 'zizi' || n.kind === 'tuk') return (ctx, x, y) => desertArt(ctx, n.kind, x, y, f);
     if (n.kind === 'mouse') return (ctx, x, y) => Space.mouseArt(ctx, x, y, n.look, f);
+    if (n.kind === 'ember') return (ctx, x, y) => { ctx.save(); ctx.translate(x, y); ctx.scale(0.45, 0.45); emberArt(ctx, 0, 0, f, true, 0, false); ctx.restore(); };
     if (n.kind === 'yeti') return (ctx, x, y) => yetiArt(ctx, x, y, f);
     return FOLK[n.kind] ? folk(n.kind) : n.kind === 'baker' ? baker : fishmonger;
   };
@@ -1587,7 +1610,7 @@ const Adventure = (() => {
     stop() { running = false; },
     _debug: {
       step(n) { for (let i = 0; i < n; i++) update(); render(); },
-      state: () => ({ stage: stageId, room: room.id, mode, flags: Object.assign({}, s.flags), gateOpen: Object.assign({}, s.gateOpen), hammer: s.hammer, water: s.water, ammo: s.ammo, hands: Object.assign({}, s.hands), inv: JSON.parse(JSON.stringify(s.inv)), planks: s.planks, carry: s.carry, dad: [dadP.x, dadP.y], son: [sonP.x, sonP.y], rock: rt.rock && [rt.rock.x, rt.rock.y], toast, coins: rt.coins.map(q => [q.x, q.y]), enemies: rt.enemies.map(e => ({ id: e.id, state: e.state, x: e.x, y: e.y })), zip: players.map(p => !!p.zip), paused, menu: PauseMenu.state(), keys: s.keys, blocks: rt.blocks.map(b => [b.x, b.y]), grab: players.map(p => !!p.grab), boss: rt.boss && { guard: !!rt.boss.guard, second: !!rt.boss.second, speed: rt.boss.speed, dome: !!rt.boss.dome, state: rt.boss.state, hp: rt.boss.hp, x: rt.boss.x, y: rt.boss.y, stunT: rt.boss.stunT, tt: rt.boss.tt }, sw: players.map(p => !!p.sw), fly: sonP.fly, fuel: sonP.fuel, cargo: Object.assign({}, s.cargo) }),
+      state: () => ({ stage: stageId, room: room.id, mode, flags: Object.assign({}, s.flags), gateOpen: Object.assign({}, s.gateOpen), hammer: s.hammer, water: s.water, ammo: s.ammo, hands: Object.assign({}, s.hands), inv: JSON.parse(JSON.stringify(s.inv)), planks: s.planks, carry: s.carry, dad: [dadP.x, dadP.y], son: [sonP.x, sonP.y], rock: rt.rock && [rt.rock.x, rt.rock.y], toast, coins: rt.coins.map(q => [q.x, q.y]), enemies: rt.enemies.map(e => ({ id: e.id, state: e.state, x: e.x, y: e.y })), zip: players.map(p => !!p.zip), paused, menu: PauseMenu.state(), keys: s.keys, blocks: rt.blocks.map(b => [b.x, b.y]), grab: players.map(p => !!p.grab), boss: rt.boss && { guard: !!rt.boss.guard, second: !!rt.boss.second, speed: rt.boss.speed, dome: !!rt.boss.dome, state: rt.boss.state, hp: rt.boss.hp, x: rt.boss.x, y: rt.boss.y, stunT: rt.boss.stunT, tt: rt.boss.tt }, sw: players.map(p => !!p.sw), fly: sonP.fly, fuel: sonP.fuel, cargo: Object.assign({}, s.cargo), sky: sky.state() }),
       room(id) { enterRoom(stage.rooms[id], true); },
       blocked: (who, x, y) => solidsAt({ x: x - 4, y: y - 6, w: 8, h: 6 }, who),
       killEnemies() { for (const e of rt.enemies) e.state = 'dead'; },

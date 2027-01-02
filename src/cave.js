@@ -57,7 +57,7 @@ const Cave = (() => {
     // A player the engine should not walk this step.
     function locked(p) {
       if (room() && one('river')) return true;
-      return p === E.dadP && !!rt().shield;
+      return p === E.dadP && !!rt().shield && holdsShield();
     }
     const riding = () => !!one('river');
 
@@ -324,9 +324,9 @@ const Cave = (() => {
     // ------------------------------------------------------------ pictures
     function star(ctx, x, y, f) { const k = Math.floor(f / 8) % 4; ctx.fillStyle = '#fffbe0'; ctx.fillRect(x, y - k, 1, 1 + k * 2); ctx.fillRect(x - k, y, 1 + k * 2, 1); }
     function crystal(ctx, x, y, hue, lit, f) {
-      if (lit) glow(ctx, x, y - 6, 22, HUES[hue] || '150,255,255', 0.7);
+      glow(ctx, x, y - 6, lit ? 24 : 12, HUES[hue] || '150,255,255', lit ? 0.75 : 0.25);
       shadow(ctx, x, y + 6, 14);
-      const tint = lit ? TINTS[hue] || GEM : ['#c0c0d0', '#80809a', '#4e4e66', '#2b1d14'];
+      const tint = lit ? ['#ffffff', (TINTS[hue] || GEM)[0], GEM[2], '#2b1d14'] : TINTS[hue] || ['#b8e0ee', '#6aa8c8', '#3a6080', '#2b1d14'];      // dim ones keep their colour
       for (const [dx, h, w] of [[-4, 9, 3], [4, 11, 3], [0, 17, 4]]) {
         poly(ctx, [[x + dx - w - 1, y + 6], [x + dx, y + 5 - h], [x + dx + w + 1, y + 6]], '#2b1d14');
         poly(ctx, [[x + dx - w, y + 5], [x + dx, y + 7 - h], [x + dx + w, y + 5]], tint[1]);
@@ -419,6 +419,9 @@ const Cave = (() => {
       const guard = one('guard');
       if (guard) {
         const done = flag(guard.flag);
+        if (!flag('snuck')) items.push({ y: -1, draw: () => {           // the noisy pebbles
+          for (let c = guard.from; c < guard.to; c++) for (let row = 1; row <= 9; row++) for (let i = 0; i < 3; i++) oval(ctx, c * T + 3 + (c * 5 + row * 3 + i * 5) % 11, OY + row * T + 3 + (c * 3 + row * 7 + i * 4) % 11, 1.8, 1.2, i ? '#8a8aa0' : '#b8b8cc');
+        } });
         const state = done || flag('splashDone') ? 'snore' : flag('snuck') ? (r.guard.t % SPLASH.every >= SPLASH.every - SPLASH.warn ? 'splash' : 'snore') : snoreState();
         // the quiet path shows only while the Son holds up the jar
         if (!flag('snuck') && E.holding(E.sonP) && E.hasTool('jar')) items.push({ y: 0, draw: () => { for (const [c, row] of guard.path) { ctx.fillStyle = 'rgba(190,255,150,' + (0.32 + 0.1 * Math.sin(f / 9 + c)).toFixed(2) + ')'; ctx.fillRect(c * T + 2, OY + row * T + 2, 12, 12); } } });

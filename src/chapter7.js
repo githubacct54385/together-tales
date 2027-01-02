@@ -27,7 +27,7 @@
   // ---------------------------------------------------------------- Stage 46: Mushroom Grotto
   const b1 = room('B1', 'Mushroom Grotto', g => { g.rect(6, 1, 7, ROWS - 2, 'W'); g.rect(12, 1, 13, ROWS - 2, 'W'); }, [
     { t: 'pickup', id: 'jar', tool: 'jar', col: 3, row: 3, msg: 'THE GLOW JAR! It is full of friendly glowbugs. Son: press ACTION to light things.' },
-    { t: 'picture', col: 2, row: 0, order: ['green', 'blue', 'pink'], flag: 'shrooms', msg: 'All three glow! The mushroom bridges grow strong and stay.' },
+    { t: 'picture', col: 2, row: 1, order: ['green', 'blue', 'pink'], flag: 'shrooms', msg: 'All three glow! The mushroom bridges grow strong and stay.' },
     { t: 'cap', id: 'capA', col: 4, row: 8, tiles: rect(6, 7, 5, 5), flag: 'shrooms' },
     { t: 'cap', id: 'capB', col: 2, row: 8, tiles: rect(12, 13, 5, 5), flag: 'shrooms' },
     { t: 'shroom', color: 'blue', col: 9, row: 2 },
@@ -133,17 +133,13 @@
   const x2 = tunnel('X2', 'X3', g => { g.rect(9, 3, 10, 7, 'W'); }, [
     { t: 'freeze', id: 'fzX', water: true, at: [[8, 4], [8, 5], [8, 6]], tiles: rect(9, 10, 3, 7) },
   ], { intro: 'A waterfall blocks the way. Dad: ICE hammer! It will make steps.' });
-  const x3 = tunnel('X3', 'X4', g => { g.rect(9, 4, 18, 6, '#'); g.rect(17, 3, 18, 7, '.'); g.rect(12, 3, 12, 3, '.'); }, [
+  const x3 = tunnel('X3', 'X4', g => { g.rect(9, 4, 18, 6, '#'); g.rect(17, 3, 18, 7, '.'); g.set(16, 7, '#'); }, [   // the bottom tunnel is a dead end
     { t: 'spark', id: 'fork', col: 7, row: 5, msg: 'Your light catches a footprint: the TOP tunnel is the way out!' },
     { t: 'seal', id: 'forkTop', col: 10, rows: [3], needs: ['fork'], msg: null },
-    { t: 'wall', id: 'dead', kind: 'rock', col: 12, rows: [7] },
   ], { intro: 'A fork! Which tunnel? Son: light the crystal with your jar.' });
   const x4 = tunnel('X4', 'finish', () => {}, [
     { t: 'raft', id: 'boatDown', col: 14, row: 5 },
   ], { intro: 'The last wave! Dad: set the shell down as a boat.', need: s => s.flags.boatDown, msg: 'Dad: put the shell boat in the water first!' });
-  // the wrong tunnel is a dead end: a wall of rock that nothing opens
-  x3.grid = x3.grid.map((line, r) => r === 7 ? line.slice(0, 16) + '#' + line.slice(17) : line);
-  x3.ents = x3.ents.filter(e => e.id !== 'dead');
 
   Object.assign(C.stages, {
     45: { name: 'The Cave Mouth', start: 'A1', rooms: { A1: a1 } },

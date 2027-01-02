@@ -9,6 +9,8 @@ const GameMap = (() => {
     14: { x: 40, y: 112 }, 15: { x: 86, y: 76 }, 16: { x: 134, y: 112 }, 17: { x: 184, y: 68 }, 18: { x: 232, y: 92 }, 19: { x: 278, y: 120 },
     20: { x: 30, y: 122 }, 21: { x: 62, y: 92 }, 22: { x: 96, y: 118 }, 23: { x: 128, y: 86 }, 24: { x: 160, y: 118 }, 25: { x: 192, y: 84 }, 26: { x: 224, y: 116 }, 27: { x: 250, y: 68 }, 28: { x: 290, y: 108 },
     29: { x: 34, y: 124 }, 30: { x: 68, y: 94 }, 31: { x: 104, y: 120 }, 32: { x: 140, y: 74 }, 33: { x: 176, y: 108 }, 34: { x: 212, y: 76 }, 35: { x: 248, y: 112 }, 36: { x: 286, y: 68 },
+    37: { x: 30, y: 128 }, 38: { x: 66, y: 98 }, 39: { x: 102, y: 118 }, 40: { x: 138, y: 78 }, 41: { x: 174, y: 104 }, 42: { x: 210, y: 66 }, 43: { x: 248, y: 100 }, 44: { x: 288, y: 50 },
+    45: { x: 32, y: 62 }, 46: { x: 68, y: 92 }, 47: { x: 104, y: 70 }, 48: { x: 142, y: 104 }, 49: { x: 178, y: 122 }, 50: { x: 214, y: 92 }, 51: { x: 252, y: 118 }, 52: { x: 286, y: 70 },
     9: { x: 46, y: 122 }, 10: { x: 100, y: 100 }, 11: { x: 154, y: 112 }, 12: { x: 196, y: 60 }, 13: { x: 268, y: 116 },
   };
   const ids = Object.keys(NODES).map(Number);
@@ -16,12 +18,12 @@ const GameMap = (() => {
   // state: { done: [stage ids], current: stage id, quest: true while the side quest is open, treasure: [stage ids with a chest to open], got, total }
   function draw(ctx, state) {
     const done = new Set(state.done || []);
-    const chapter = state.current > 28 ? 5 : state.current > 19 ? 4 : state.current > 13 ? 3 : state.current > 8 ? 2 : 1;   // each chapter has its own page
-    const up = chapter === 2, cold = chapter === 3, dry = chapter === 4, space = chapter === 5;
+    const chapter = state.current > 44 ? 7 : state.current > 36 ? 6 : state.current > 28 ? 5 : state.current > 19 ? 4 : state.current > 13 ? 3 : state.current > 8 ? 2 : 1;   // each chapter has its own page
+    const up = chapter === 2, cold = chapter === 3, dry = chapter === 4, space = chapter === 5, sky = chapter === 6, cave = chapter === 7;
     const rnd = i => Scenery.noise(i, up ? 7 : 3);
     // old paper
-    ctx.fillStyle = space ? '#232a55' : cold ? '#e4eef6' : '#e9d8a6'; ctx.fillRect(0, 0, 320, 180);
-    for (let i = 0; i < 46; i++) if (!space) oval(ctx, rnd(i) * 320, rnd(i + 60) * 180, 8 + rnd(i + 120) * 26, 5 + rnd(i + 180) * 12, i % 2 ? 'rgba(255,246,210,0.3)' : 'rgba(176,138,76,0.12)');
+    ctx.fillStyle = cave ? '#8c86ac' : sky ? '#a8d8f8' : space ? '#232a55' : cold ? '#e4eef6' : '#e9d8a6'; ctx.fillRect(0, 0, 320, 180);
+    for (let i = 0; i < 46; i++) if (!space && !sky && !cave) oval(ctx, rnd(i) * 320, rnd(i + 60) * 180, 8 + rnd(i + 120) * 26, 5 + rnd(i + 180) * 12, i % 2 ? 'rgba(255,246,210,0.3)' : 'rgba(176,138,76,0.12)');
     if (up) {
       poly(ctx, [[14, 135], [110, 66], [138, 80], [186, 28], [208, 28], [262, 92], [308, 135]], '#8d6a58');
       poly(ctx, [[186, 28], [208, 28], [262, 92], [308, 135], [214, 135]], '#755346');
@@ -31,6 +33,11 @@ const GameMap = (() => {
     } else if (cold) {
       oval(ctx, 134, 112, 44, 20, '#9cc8e8'); oval(ctx, 130, 108, 30, 11, '#c4e2f4');
       for (const [x, c] of [[60, '#7cf0b0'], [130, '#8fd8ff'], [200, '#c8a0ff'], [260, '#7cf0b0']]) glow(ctx, x, 34, 46, c === '#7cf0b0' ? '80,230,150' : c === '#8fd8ff' ? '90,190,255' : '170,120,255', 0.35);
+    } else if (sky) {
+      for (let i = 0; i < 24; i++) { const x = rnd(i + 900) * 320, y = 30 + rnd(i + 950) * 110; oval(ctx, x, y, 20, 7, 'rgba(255,255,255,0.7)'); oval(ctx, x + 10, y - 5, 11, 6, 'rgba(255,255,255,0.7)'); }
+    } else if (cave) {
+      for (let i = 0; i < 26; i++) { const x = rnd(i + 600) * 320, y = 34 + rnd(i + 640) * 100; glow(ctx, x, y, 10, i % 2 ? '120,240,255' : '170,255,150', 0.45); poly(ctx, [[x - 2, y + 3], [x, y - 5], [x + 2, y + 3]], i % 2 ? '#bff8ff' : '#d6ffb0'); }
+      for (let x = 0; x < 320; x += 22) poly(ctx, [[x, 4], [x + 11, 20 + rnd(x) * 14], [x + 22, 4]], '#5c5680');
     } else if (space) {
       for (let i = 0; i < 70; i++) oval(ctx, rnd(i + 700) * 320, rnd(i + 780) * 180, 0.8, 0.8, '#ffffff');
       oval(ctx, 236, 66, 54, 54, '#e8d060'); oval(ctx, 220, 50, 11, 9, '#c9a830'); oval(ctx, 258, 84, 14, 11, '#c9a830'); oval(ctx, 250, 44, 6, 5, '#c9a830');
@@ -43,7 +50,7 @@ const GameMap = (() => {
       river(14, '#c9b276'); river(11, '#5ba6d8'); river(5, '#79c0e8'); river(0.8, '#eaf8ff', -2);
     }
     // little trees and houses, keeping clear of the road
-    for (let i = 0; i < (space ? 0 : 60); i++) {
+    for (let i = 0; i < (space || sky || cave ? 0 : 60); i++) {
       const x = 10 + rnd(i + 300) * 300, y = 32 + rnd(i + 400) * 96;
       if (Object.values(NODES).some(n => Math.hypot(n.x - x, n.y - y) < 22) || (!up && Math.abs(y - 105 - Math.sin(x / 38) * 22) < 13)) continue;
       oval(ctx, x + 1, y + 3.5, 4.5, 1.6, 'rgba(90,60,20,0.2)');
@@ -56,7 +63,7 @@ const GameMap = (() => {
     // the frame
     ctx.strokeStyle = '#8a6a34'; ctx.lineWidth = 4; ctx.strokeRect(2, 2, 316, 176);
     ctx.strokeStyle = '#c9a45c'; ctx.lineWidth = 0.8; ctx.strokeRect(6, 6, 308, 168);
-    const page = ids.filter(id => (id > 28 ? 5 : id > 19 ? 4 : id > 13 ? 3 : id > 8 ? 2 : 1) === chapter);
+    const page = ids.filter(id => (id > 44 ? 7 : id > 36 ? 6 : id > 28 ? 5 : id > 19 ? 4 : id > 13 ? 3 : id > 8 ? 2 : 1) === chapter);
     // the road between stages
     for (let k = 0; k < page.length - 1; k++) {
       const a = NODES[page[k]], b = NODES[page[k + 1]], n = Math.ceil(Math.hypot(b.x - a.x, b.y - a.y) / 6);
@@ -82,7 +89,7 @@ const GameMap = (() => {
       ctx.fillStyle = '#6a3ab0'; ctx.fillRect(n.x + 8, n.y - 16, 9, 11);
       ctx.fillStyle = '#ffffff'; ctx.fillText('?', n.x + 12, n.y - 7);
     }
-    ctx.fillStyle = '#2b1d14'; ctx.font = UI_FONT(10, true); ctx.fillText(space ? 'Map to the Moon' : dry ? 'Map of the Great Dunes' : cold ? 'Map of the Frozen Tundra' : up ? 'Map of Cinder Mountain' : 'Map of the Village', 160, 20);
+    ctx.fillStyle = '#2b1d14'; ctx.font = UI_FONT(10, true); ctx.fillText(cave ? 'Map of the Glowing Cave' : sky ? 'Map of the Sky Islands' : space ? 'Map to the Moon' : dry ? 'Map of the Great Dunes' : cold ? 'Map of the Frozen Tundra' : up ? 'Map of Cinder Mountain' : 'Map of the Village', 160, 20);
     ctx.font = UI_FONT(7.5);
     const info = (typeof Stages !== 'undefined' && Stages.byId(state.current)) || { name: '' };
     ctx.fillText('You are here: Stage ' + state.current + ', ' + info.name, 160, 148);

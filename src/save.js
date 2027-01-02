@@ -3,9 +3,9 @@ const Save = (() => {
   const KEY = 'villageGame.save';
   const VERSION = 5;            // 2 added the finished side quests, 3 the coins and shop, 4 the treasure chests, 5 Chapter Four's golden scarabs. Older files still load.
   const MAX_BYTES = 100 * 1024;
-  const TOOLS = ['net', 'shovel', 'hook', 'sword', 'lantern', 'hammer', 'boots', 'launcher', 'mirror', 'jetpack', 'lasso', 'jar', 'shell'];
+  const TOOLS = ['net', 'shovel', 'hook', 'sword', 'lantern', 'hammer', 'boots', 'launcher', 'mirror', 'jetpack', 'lasso', 'glider', 'bellows', 'jar', 'shell'];
   const VILLAGERS = ['fishmonger', 'baker', 'goat', 'flint', 'mitten', 'frosty', 'pim', 'moss', 'mews'];
-  const COLLECTIBLES = ['sock', 'duck', 'potato-rock', 'fishing-hat', 'rolling-pin', 'golden-fish', 'glow-crystal', 'old-compass', 'village-medal', 'slime-crown', 'bottle-message', 'wind-up-frog', 'singing-shell', 'warm-pebble', 'ember-marshmallow', 'stone-spoon', 'snow-globe', 'lonely-mitten', 'tiny-sled', 'cat-whistle', 'tiny-pyramid', 'space-cheese', 'singing-geode'];
+  const COLLECTIBLES = ['sock', 'duck', 'potato-rock', 'fishing-hat', 'rolling-pin', 'golden-fish', 'glow-crystal', 'old-compass', 'village-medal', 'slime-crown', 'bottle-message', 'wind-up-frog', 'singing-shell', 'warm-pebble', 'ember-marshmallow', 'stone-spoon', 'snow-globe', 'lonely-mitten', 'tiny-sled', 'cat-whistle', 'tiny-pyramid', 'space-cheese', 'rainbow-kite', 'singing-geode'];
   const QUESTS = ['lost-things', 'pims-face', 'mews-bells'];
   const FIELDS_V1 = ['chapter', 'stage', 'tools', 'helped', 'collectibles', 'checkpoint', 'best'];
   const FIELDS_V2 = FIELDS_V1.concat(['quests']);
@@ -16,7 +16,7 @@ const Save = (() => {
   const SCARABS = ['s1-dig', 's1-runes', 's2-tunnel', 's2-home', 's3-village', 's3-lake'];
   const CHESTS = ['c1-river', 'c1-cave', 'c1-baker', 'c2-village', 'c2-tunnel', 'c2-spring'];
   // Silly shop things, by where they are worn. An owned thing is written 'dad:party' or 'son:party'.
-  const SLOTS = { hat: ['party', 'propeller', 'chicken', 'crown'], cape: ['redcape', 'rainbowcape'], boots: ['pinkboots', 'bananaboots'], trail: ['sparkles', 'snowtrail', 'bubbles'], suit: ['dragonsuit', 'snowsuit', 'knight', 'goldsuit'] };
+  const SLOTS = { hat: ['party', 'propeller', 'chicken', 'crown', 'condorhat'], cape: ['redcape', 'rainbowcape', 'cloudcape'], boots: ['pinkboots', 'bananaboots'], trail: ['sparkles', 'snowtrail', 'bubbles'], suit: ['dragonsuit', 'snowsuit', 'knight', 'goldsuit'] };
   const COSMETICS = ['dad', 'son'].flatMap(who => Object.values(SLOTS).flat().map(id => who + ':' + id));
   const slotOf = key => key.split(':')[0] + ':' + Object.keys(SLOTS).find(s => SLOTS[s].includes(key.split(':')[1]));
 
