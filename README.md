@@ -20,6 +20,8 @@ Five chapters, played in order. New Game starts at Chapter One and saves as you 
 | 4. The Pharaoh's Mystery (20–28) | A desert and a pyramid | Son's Sun Mirror |
 | 5. The Cheesy Moon (29–36) | Space | Son's cheese jetpack, Dad's star lasso |
 
+**Replay a Chapter** on the main menu plays a finished chapter again, every stage in order. Its **Stages** button picks out just one.
+
 Along the way there are side quests, hidden rooms, treasure chests and collectibles, plus coins to spend on silly outfits in the shop.
 
 ## Controls
