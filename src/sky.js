@@ -174,10 +174,10 @@ const Sky = (() => {
     // Both heroes put the egg back together.
     function nest(p) {
       for (const e of ents('eggnest')) {
-        if (!flag(e.after) || flag('eggHome') || !near(p, e.col, e.row, 34)) continue;
+        if (!flag(e.after) || flag('eggHome') || !near(p, e.col, e.row, 40)) continue;
         const tug = rt().egg || (rt().egg = { dad: -999, son: -999 }); tug[p.who] = E.f();
         const other = p === E.dadP ? E.sonP : E.dadP;
-        if (Math.abs(tug.dad - tug.son) <= 90 && near(other, e.col, e.row, 34)) {
+        if (Math.abs(tug.dad - tug.son) <= 90 && near(other, e.col, e.row, 40)) {
           s().flags.eggHome = true; Sound.play('victory'); E.burst(cx(e.col), cy(e.row), '#ffe36e', 30);
           E.say('ACHOO! The egg hatches! The condor gives you back the storm crystal.', 320);
         } else { Sound.play('thunk', 0.3); E.say('Careful... lift it together! Both stand by the egg and press your key.', 180); }

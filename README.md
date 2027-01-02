@@ -66,4 +66,4 @@ Progress saves in your browser automatically. **Export Save** downloads a small 
 
 **Changes** go through pull requests. GitHub Pages serves the game from `main`.
 
-**Design notes (spoilers):** [game spec](docs/SPEC.md), [plan](docs/PLAN.md), chapters [two](docs/CHAPTER_TWO.md), [three](docs/CHAPTER_THREE.md), [four](docs/CHAPTER_FOUR.md) , [five](docs/CHAPTER_FIVE.md) and [six](docs/CHAPTER_SIX.md), [replay](docs/REPLAY.md), [open questions](docs/OPEN_QUESTIONS.md), and the [original raft run prototype](prototypes/raft-run.html).
+**Design notes (spoilers):** [game spec](docs/SPEC.md), [plan](docs/PLAN.md), chapters [two](docs/CHAPTER_TWO.md), [three](docs/CHAPTER_THREE.md), [four](docs/CHAPTER_FOUR.md), [five](docs/CHAPTER_FIVE.md) and [six](docs/CHAPTER_SIX.md), [replay](docs/REPLAY.md), [open questions](docs/OPEN_QUESTIONS.md), and the [original raft run prototype](prototypes/raft-run.html).
