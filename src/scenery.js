@@ -127,8 +127,11 @@ const Scenery = (() => {
     if (noise(tx, ty, 5) > 0.72) { const cx = x + noise(tx, ty, 6) * 12 + 2, cy = y + noise(ty, tx, 7) * 10 + 4; oval(x2, cx, cy, 7, 3, 'rgba(255,255,255,0.55)'); oval(x2, cx + 4, cy - 2, 4, 2.4, 'rgba(255,255,255,0.55)'); }
     if (land(tx, ty - 1)) { x2.fillStyle = '#8a6a50'; x2.fillRect(x, y, T, 5); for (let k = 0; k < 4; k++) poly(x2, [[x + k * 4, y + 4], [x + k * 4 + 4, y + 4], [x + k * 4 + 2, y + 7 + noise(tx, ty, k) * 6]], k % 2 ? '#8a6a50' : '#6e5240'); x2.fillStyle = '#5fae5a'; x2.fillRect(x, y, T, 2); }
     x2.fillStyle = '#5fae5a';
-    if (land(tx - 1, ty)) x2.fillRect(x, y, 2, T);
-    if (land(tx + 1, ty)) x2.fillRect(x + T - 2, y, 2, T);
+    for (const d of [-1, 1]) if (land(tx + d, ty)) {                      // the ragged side of an island
+      const edge = d < 0 ? x : x + T;
+      for (let k = 0; k < 4; k++) poly(x2, [[edge, y + k * 4], [edge - d * (3 + noise(tx, ty, k + d) * 4), y + k * 4 + 2], [edge, y + k * 4 + 4]], k % 2 ? '#8a6a50' : '#6e5240');
+      x2.fillStyle = '#5fae5a'; x2.fillRect(d < 0 ? x : x + T - 2, y, 2, T);
+    }
     if (land(tx, ty + 1)) x2.fillRect(x, y + T - 2, T, 2);
   }
   function planks(x2, x, y, tx, ty) {

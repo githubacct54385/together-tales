@@ -228,6 +228,7 @@ test('stage 44: blow the storm away, give seven feathers back, and put the egg h
     g.d.hold(SON, false); g.d.step(60);
   }
   g.flag('condorCalm');
+  assert.equal(boss().state, 'dead', 'the fight is over, and stays over');
   g.go('dad', 8, 3); g.go('son', 11, 3); g.d.key(DAD); g.d.step(2); assert.ok(!g.has('eggHome'), 'one alone cannot lift it');
   g.d.key(SON); g.d.key(DAD); g.d.step(2); g.flag('eggHome');
   g.both(18, 5, 6);

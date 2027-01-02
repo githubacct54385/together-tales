@@ -187,7 +187,7 @@ const Sky = (() => {
     }
 
     // A hit condor ruffles up until his next lightning lands, and the wind is knocked off its vane.
-    function ruffle(bo) { bo.state = 'walk'; bo.cd = 50; bo.guard = true; }
+    function ruffle(bo) { if (bo.state === 'dead') return; bo.state = 'walk'; bo.cd = 50; bo.guard = true; }
 
     function update() {
       if (!inSky() && !ents('feather').length) return;
