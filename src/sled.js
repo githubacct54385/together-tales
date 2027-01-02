@@ -1,4 +1,5 @@
 // Chapter Three's two sled stages. Stage 17: the Cliff Ride. Stage 18: the battle with the Snow Giant.
+// Chapter Six's stage 42, the Long Glide, is the same kind of ride through the sky: no edges to fall off.
 // Dad steers the sled with his move keys. The son throws snowballs with his action key.
 // Nobody can lose: going over the edge only puts the sled back a short way, and getting hit only bumps it.
 const Sled = (() => {
@@ -25,6 +26,7 @@ const Sled = (() => {
 
   let running = false, paused = false, testRun = false, stageId = 17, kind = 'ride', cfg = LEVELS.easy;
   let KEYS = {}, f = 0, acc = 0, lastT = 0, state = 'intro', stateT = 0, dist = 0, saved = false, inv = { tools: [], collectibles: [], quests: [] };
+  const riding = () => kind !== 'giant';
   let sled, things, balls, bits, toast = '', toastT = 0, nextThing = 0, count = 0, knocked = 0, slam = null, line = 0, cool = 0;
   let loose = false, guard = false, tripped = false;   // the Snow Giant: hit once, frost bubble, second round
   const dadP = () => Options.controls('dad'), sonP = () => Options.controls('son');
@@ -51,7 +53,7 @@ const Sled = (() => {
     f = 0; things = []; balls = []; bits = []; toastT = 0; nextThing = 260; count = 0; knocked = 0; slam = null; line = 0; cool = 0;
     loose = false; guard = false; tripped = false;
     dist = fromCheckpoint ? HALFWAY : 0; saved = !!fromCheckpoint;
-    sled = kind === 'ride' ? { x: 80, y: middle(dist + 80), hurt: 0, face: 1 } : { x: 58, y: 140, hurt: 0, face: 1 };
+    sled = riding() ? { x: 80, y: middle(dist + 80), hurt: 0, face: 1 } : { x: 58, y: 140, hurt: 0, face: 1 };
     state = 'intro'; stateT = 0; took = {};
   }
   function burst(x, y, color, n) { for (let i = 0; i < n; i++) bits.push({ x, y, vx: (Math.random() - 0.5) * 2.4, vy: -Math.random() * 2, t: 24 + (Math.random() * 20 | 0), c: color }); }
@@ -74,25 +76,26 @@ const Sled = (() => {
     const d = steer();
     sled.x = Math.max(40, Math.min(140, sled.x + d.dx)); sled.y = Math.max(8, Math.min(172, sled.y + d.dy * 1.3));
     dist += cfg.speed;
-    if (!saved && dist >= HALFWAY) { saved = true; if (!testRun) hooks.onCheckpoint(stageId); say('Halfway! Jingle jingle!', 160); }
+    if (!saved && dist >= HALFWAY) { saved = true; if (!testRun) hooks.onCheckpoint(stageId); say(kind === 'glide' ? 'Halfway there! The wind is with you.' : 'Halfway! Jingle jingle!', 160); }
     if (dist >= LENGTH) { state = 'won'; stateT = 0; Sound.play('victory', 2); return; }
     if (--nextThing <= 0 && dist < LENGTH - 500) {
       nextThing = cfg.every;
       const wolf = count % 2 === 0; count++;
       const wx = dist + W + 8 + cfg.speed * cfg.warn, lane = ((count * 37) % 3 - 1) * cfg.half * 0.5;
-      things.push(wolf ? { type: 'wolf', wx, y: middle(dist + 200) + lane } : { type: 'rock', wx, y: middle(wx) + lane });
+      if (kind === 'glide') things.push({ type: wolf ? 'puff' : 'cloud', wx, y: wolf ? middle(dist + 200) + lane : middle(wx) + lane });
+      else things.push(wolf ? { type: 'wolf', wx, y: middle(dist + 200) + lane } : { type: 'rock', wx, y: middle(wx) + lane });
       Sound.play('warn');
     }
     for (const t of things) {
-      if (t.type === 'wolf' && screenX(t) < W + 8) { t.wx -= 0.35; if (screenX(t) > sled.x) t.y += Math.sign(sled.y - t.y) * 0.22; }
+      if ((t.type === 'wolf' || t.type === 'puff') && screenX(t) < W + 8) { t.wx -= 0.35; if (screenX(t) > sled.x) t.y += Math.sign(sled.y - t.y) * 0.22; }
       if (!t.gone && Math.abs(screenX(t) - sled.x) < 15 && Math.abs(t.y - sled.y) < 10) {
-        t.gone = true; bump(-1, sled.y - t.y || 1); burst(screenX(t), t.y, t.type === 'wolf' ? '#8a8a9a' : '#bff0ff', 10);
-        say(t.type === 'wolf' ? 'Bonk! A wolf bumped the sled. Son: throw snowballs at them!' : 'Bump! An ice rock!', 140);
+        t.gone = true; bump(-1, sled.y - t.y || 1); burst(screenX(t), t.y, t.type === 'wolf' || t.type === 'puff' ? '#8a8a9a' : '#bff0ff', 10);
+        say(kind === 'glide' ? 'Bump! A storm cloud! Son: throw snowballs at them!' : t.type === 'wolf' ? 'Bonk! A wolf bumped the sled. Son: throw snowballs at them!' : 'Bump! An ice rock!', 140);
       }
     }
     things = things.filter(t => !t.gone && screenX(t) > -20);
     for (const c of COINS) if (!took[c.i] && Math.abs(c.wx - dist - sled.x) < 16 && Math.abs(coinY(c) - sled.y) < 12) { took[c.i] = true; Wallet.add(1); Sound.play('click'); burst(sled.x, sled.y - 12, '#ffe36e', 6); }
-    if (sled.hurt <= 0 && offTrack(sled.x, sled.y)) {
+    if (kind === 'ride' && sled.hurt <= 0 && offTrack(sled.x, sled.y)) {
       state = 'fall'; stateT = 0; things = []; balls = []; Sound.play('splash');
       say('Whoa! Over the edge! Dad whistles for Jingle...', 150);
     }
@@ -160,9 +163,9 @@ const Sled = (() => {
   function throwBall() {
     if (cool > 0) return;
     cool = 22;
-    const from = { x: sled.x - 6 * (kind === 'ride' ? 1 : sled.face), y: sled.y - 16 };
+    const from = { x: sled.x - 6 * (riding() ? 1 : sled.face), y: sled.y - 16 };
     let to = null, target = null;
-    if (kind === 'ride') {
+    if (riding()) {
       const ahead = things.filter(t => screenX(t) > sled.x - 10 && screenX(t) < W).sort((a, b) => Math.hypot(screenX(a) - sled.x, a.y - sled.y) - Math.hypot(screenX(b) - sled.x, b.y - sled.y));
       target = ahead[0] || null;
       to = target ? { x: screenX(target), y: target.y - 4 } : { x: from.x + 100, y: from.y };
@@ -178,9 +181,9 @@ const Sled = (() => {
   function updateBalls() {
     for (const b of balls) {
       b.x += b.vx; b.y += b.vy; b.t--;
-      if (kind === 'ride') {
+      if (riding()) {
         for (const t of things) if (!t.gone && b.t > 0 && Math.hypot(b.x - screenX(t), b.y - (t.y - 4)) < 11) {
-          t.gone = true; b.t = 0; Wallet.add(1); Sound.play(t.type === 'wolf' ? 'pop' : 'poof'); burst(b.x, b.y, t.type === 'wolf' ? '#c8c8d8' : '#bff0ff', 14);
+          t.gone = true; b.t = 0; Wallet.add(1); Sound.play(t.type === 'wolf' || t.type === 'puff' ? 'pop' : 'poof'); burst(b.x, b.y, t.type === 'wolf' ? '#c8c8d8' : '#bff0ff', 14);
         }
       } else if (b.target === 'piece' && !guard && !ropeDue()) {
         const p = pieceAt(knocked);
@@ -207,10 +210,10 @@ const Sled = (() => {
   function update() {
     if (!running || paused) return;
     f++; stateT += state === 'rope' ? 0 : 1; if (toastT > 0) toastT--; if (cool > 0) cool--; if (sled.hurt > 0) sled.hurt--;
-    Sound.music(kind === 'ride' ? 'sleigh' : state === 'ending' || state === 'won' ? 'tundra' : 'boss');
+    Sound.music(kind === 'glide' ? 'garden' : kind === 'ride' ? 'sleigh' : state === 'ending' || state === 'won' ? 'tundra' : 'boss');
     for (const q of bits) { q.x += q.vx; q.y += q.vy; q.vy += 0.06; q.t--; }
     bits = bits.filter(q => q.t > 0);
-    if (state === 'play') { kind === 'ride' ? updateRide() : updateGiant(); updateBalls(); }
+    if (state === 'play') { riding() ? updateRide() : updateGiant(); updateBalls(); }
     else if (state === 'fall') updateFall();
     else if (state === 'rope') updateGiant();
     else if (state === 'up') updateUp();
@@ -220,7 +223,7 @@ const Sled = (() => {
   const PREVENT = ['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space', 'Slash', 'Tab', 'Enter'];
   function pauseInfo() {
     return {
-      goal: kind === 'ride' ? 'Goal: ride the sled to the Giant\'s cave' : 'Goal: knock the faces off the Snow Giant', extra: '',
+      goal: kind === 'glide' ? 'Goal: glide to the top of the sky' : kind === 'ride' ? 'Goal: ride the sled to the Giant\'s cave' : 'Goal: knock the faces off the Snow Giant', extra: '',
       map: { done: Stages.LIST.map(x => x.id).filter(id => id < stageId), current: stageId, quest: false, got: inv.collectibles.length, total: Object.keys(Chapter1.COLLECTIBLES).length },
       tools: inv.tools, keys: 0, collectibles: inv.collectibles,
     };
@@ -277,7 +280,7 @@ const Sled = (() => {
   function aurora() {
     ['80,230,150', '90,190,255', '170,120,255'].forEach((c, i) => glow(scene, 60 + i * 100 + Math.sin(f / 90 + i) * 30, 4, 60, c, 0.3));
   }
-  function snowfall() { for (let i = 0; i < 45; i++) { const u = (f * (0.3 + Scenery.noise(i, 1) * 0.4) + Scenery.noise(i, 2) * 200) % 200 - 10; const x = ((Scenery.noise(i, 3) * 340 - f * (kind === 'ride' ? 0.4 : 0.1)) % 340 + 340) % 340 - 10; oval(scene, x, u, 0.7, 0.7, '#ffffff'); } }
+  function snowfall() { for (let i = 0; i < 45; i++) { const u = (f * (0.3 + Scenery.noise(i, 1) * 0.4) + Scenery.noise(i, 2) * 200) % 200 - 10; const x = ((Scenery.noise(i, 3) * 340 - f * (riding() ? 0.4 : 0.1)) % 340 + 340) % 340 - 10; oval(scene, x, u, 0.7, 0.7, '#ffffff'); } }
   function drawRide() {
     scene.fillStyle = '#1c2b52'; scene.fillRect(0, 0, W, H);                     // the long drop on both sides
     for (let i = 0; i < 26; i++) { const x = ((i * 53 - dist * 0.4) % 360 + 360) % 360 - 20, y = i % 2 ? 6 + (i * 7) % 24 : H - 6 - (i * 11) % 24; poly(scene, [[x - 9, y + 8], [x, y - 7], [x + 9, y + 8]], '#2d4270'); poly(scene, [[x - 3, y - 2], [x, y - 7], [x + 3, y - 2]], '#8aa4cc'); }
@@ -306,6 +309,33 @@ const Sled = (() => {
     scene.fillStyle = OUT; scene.fillRect(-9, -67, 6, 2); scene.fillRect(3, -67, 6, 2); scene.fillRect(-7, -55, 14, 3);
     for (const d of [-1, 1]) { oval(scene, d * 6, -63, 2.2, 2.2, '#3ab0ff'); glow(scene, d * 6, -63, 7, '80,180,255', 0.8); }
     scene.restore();
+  }
+  // ---------------------------------------------------------------- the long glide
+  function kiteSled(x, y) {                       // both heroes hanging from one big glider
+    ctxSave(x, y, 1, () => {
+      poly(scene, [[-24, -18], [2, -34], [26, -18], [2, -24]], OUT);
+      poly(scene, [[-21, -19], [2, -32], [23, -19], [2, -25]], '#ff9a5a');
+      scene.strokeStyle = '#8a6a34'; scene.lineWidth = 0.8; for (const d of [-14, 16]) { scene.beginPath(); scene.moveTo(d, -21); scene.lineTo(d * 0.4, -6); scene.stroke(); }
+      scene.save(); scene.translate(-6, 2); scene.scale(0.7, 0.7); son(scene, 0, 0, { t: f, face: { x: 1, y: 0 } }); scene.restore();
+      scene.save(); scene.translate(7, 2); scene.scale(0.7, 0.7); dad(scene, 0, 0, { t: f, face: { x: 1, y: 0 } }); scene.restore();
+    });
+  }
+  function stormArt(x, y, angry) {
+    const pal = angry ? ['#a8acc4', '#6a6e90', '#3e4262', OUT] : ['#c8ccdc', '#8a8eaa', '#5a5e7e', OUT];
+    for (const [dx, dy, r] of [[-7, 1, 6], [0, -3, 8], [7, 1, 6]]) sphere(scene, x + dx, y - 5 + dy, r, r * 0.8, pal);
+    if (angry) { for (const d of [-3, 3]) { oval(scene, x + d, y - 8, 1.6, 1.6, '#ffffff'); oval(scene, x + d, y - 8, 0.8, 0.8, OUT); } }
+    else { scene.strokeStyle = '#fff6a8'; scene.lineWidth = 1.2; scene.beginPath(); scene.moveTo(x + 1, y); scene.lineTo(x - 3, y + 5); scene.lineTo(x + 2, y + 5); scene.lineTo(x - 2, y + 10); scene.stroke(); }
+  }
+  function drawGlide() {
+    scene.fillStyle = '#6fb8f0'; scene.fillRect(0, 0, W, H);
+    for (let i = 0; i < 30; i++) { const x = ((i * 53 - dist * (0.3 + (i % 3) * 0.2)) % 380 + 380) % 380 - 30, y = 12 + (i * 37) % 160; oval(scene, x, y, 18, 5, 'rgba(255,255,255,0.35)'); oval(scene, x + 9, y - 4, 10, 5, 'rgba(255,255,255,0.35)'); }
+    for (let i = 0; i < 6; i++) { const x = ((i * 131 - dist * 0.25) % 460 + 460) % 460 - 60, y = 150 + (i % 2) * 16; poly(scene, [[x - 22, y], [x + 22, y], [x + 6, y + 18], [x - 6, y + 14]], '#8a6a50'); oval(scene, x, y, 23, 5, '#7fc88a'); }
+    const cx = 292 + Math.sin(f / 70) * 8;
+    Sky.birdArt(scene, cx, 74 + Math.sin(f / 95) * 40, 0.8, f, {});          // the condor leads the way
+    for (const c of COINS) { const x = c.wx - dist; if (!took[c.i] && x > -8 && x < W + 8) coinArt(scene, x, coinY(c), f + c.i * 7); }
+    for (const t of things) { const x = screenX(t); if (x < W + 6) stormArt(x, t.y + 4, t.type === 'puff'); else if (f % 30 < 20) { const y = Math.max(20, Math.min(160, t.y)); panel(scene, 298, y - 9, 19, 18, '#ff5a64'); scene.font = UI_FONT(9, true); label(scene, '\u25c0!', 307.5, y + 3, '#ffb0a8'); } }
+    if (LENGTH + 80 - dist < W + 20) { const x = LENGTH + 80 - dist + 20, y = middle(LENGTH); glow(scene, x, y, 24, '150,170,255', 0.7); Sky.feather(scene, x, y, 2); }
+    if (!(sled.hurt > 0 && sled.hurt % 8 < 3)) kiteSled(sled.x, sled.y + 4 + Math.sin(f / 16) * 1.5);
   }
   function crystalArt(x, y, s) {
     poly(scene, [[x, y - 8 * s], [x + 5 * s, y], [x, y + 8 * s], [x - 5 * s, y]], '#1d5f9a');
@@ -364,27 +394,29 @@ const Sled = (() => {
     scene.fillStyle = '#0c1022'; scene.fillRect(0, 0, W, VIEW.h);
     scene.translate(0, VIEW.top);                    // as elsewhere: the goal above the world, messages below it
     scene.save(); scene.beginPath(); scene.rect(0, 0, W, H); scene.clip();
-    kind === 'ride' ? drawRide() : drawGiant();
+    kind === 'glide' ? drawGlide() : kind === 'ride' ? drawRide() : drawGiant();
     for (const b of balls) snowball(scene, b.x, b.y, 3.2);
     for (const q of bits) oval(scene, q.x, q.y, 1.3, 1.3, q.c);
-    snowfall();
+    if (kind !== 'glide') snowfall();
     scene.restore();
     const dn = dadP(), sn = sonP();
     scene.font = UI_FONT(7.5, true);
-    const goal = kind === 'ride' ? 'Dad steers (' + dn.label + '). Son throws (' + sn.actName + ').'
+    const goal = riding() ? 'Dad steers (' + dn.label + '). Son throws (' + sn.actName + ').'
       : state === 'up' ? 'Goal: get ready!' : ropeDue() ? 'Goal: drive close and throw the rope!'
       : tripped ? 'Goal: knock off the ice crystals (' + (knocked - FACES) + ' of ' + (SPOTS.length - FACES) + ')' : 'Goal: knock the faces off (' + knocked + ' of ' + FACES + ')';
     const gw = scene.measureText(goal).width + 16;
     if (state !== 'ending' && state !== 'won') { panel(scene, 160 - gw / 2, -13, gw, 12.5); label(scene, goal, 160, -4, '#ffe36e'); }
-    if (kind === 'ride') { panel(scene, 244, 3, 73, 9); pill(scene, 247, 6, 67, 3, 1.5, '#34507c'); pill(scene, 247, 6, Math.max(2, 67 * Math.min(1, dist / LENGTH)), 3, 1.5, '#ffe36e'); }
+    if (riding()) { panel(scene, 244, 3, 73, 9); pill(scene, 247, 6, 67, 3, 1.5, '#34507c'); pill(scene, 247, 6, Math.max(2, 67 * Math.min(1, dist / LENGTH)), 3, 1.5, '#ffe36e'); }
     coinArt(scene, 9, 8.5, 0); scene.font = UI_FONT(7, true); label(scene, String(Wallet.coins()), 15, 11, '#ffe36e', 'left'); scene.font = UI_FONT(7.5, true);
     if (toastT > 0 && (state === 'play' || state === 'fall' || state === 'rope' || state === 'up')) messageBar(scene, toast);
     else if (state === 'play' || state === 'fall') messageBar(scene, 'Dad: steer with ' + dn.label + '    Son: throw with ' + sn.actName);
-    if (state === 'intro') kind === 'ride'
+    if (state === 'intro') kind === 'glide'
+      ? card('The Long Glide', ['Dad: steer the big glider round the storm clouds.', 'Son: press ' + sn.actName + ' to throw snowballs at them.', 'A bump only bumps you. Follow the condor!'], 'press ACTION to go')
+      : kind === 'ride'
       ? card('The Cliff Ride', ['Dad: steer away from the edges and cracks.', 'Son: press ' + sn.actName + ' to throw snowballs at wolves and ice.', 'Fall off? Whistle! You only go back a little way.'], 'press ACTION to go')
       : card('THE SNOW GIANT', ['Dad: drive to the glowing circle.', 'Son: press ' + sn.actName + ' to shoot the glowing piece off!', 'Stay out of the red circles.'], 'press ACTION to start');
     if (state === 'ending') { messageBar(scene, ENDING[line]); if (stateT > 30) { scene.font = UI_FONT(5.5, true); label(scene, 'ACTION \u25b6', 310, 187, '#ffe36e', 'right'); } }
-    if (state === 'won') card('Stage ' + stageId + ' complete!', kind === 'ride' ? ['You made it to the Giant\'s cave!'] : ['The Snow Giant is just a pile of snow.', 'Now to give back all those faces.'], 'press ACTION to go on');
+    if (state === 'won') card('Stage ' + stageId + ' complete!', kind === 'glide' ? ['You caught a storm feather! 6 of 7.'] : kind === 'ride' ? ['You made it to the Giant\'s cave!'] : ['The Snow Giant is just a pile of snow.', 'Now to give back all those faces.'], 'press ACTION to go on');
     scene.font = UI_FONT(8);
     if (paused) PauseMenu.draw(scene, pauseInfo());
     scene.restore();
@@ -408,7 +440,7 @@ const Sled = (() => {
     start(id, fromCheckpoint, test, inventory) {
       stageId = id; kind = Stages.byId(id).sled; testRun = !!test; inv = inventory || inv;
       cfg = LEVELS[Options.difficulty()]; KEYS = {}; paused = false;
-      reset(fromCheckpoint && kind === 'ride');
+      reset(fromCheckpoint && riding());
       running = true; acc = 0; lastT = performance.now();
       startLoop();
     },

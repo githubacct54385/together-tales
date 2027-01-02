@@ -5,6 +5,7 @@ require('../src/chapter2.js');   // adds Chapter Two's rooms, so the room checks
 require('../src/chapter3.js');   // and Chapter Three's
 require('../src/chapter4.js');   // and Chapter Four's
 require('../src/chapter5.js');   // and Chapter Five's
+require('../src/chapter6.js');   // and Chapter Six's
 const Stages = require('../src/stages.js');
 const Save = require('../src/save.js');
 
@@ -79,7 +80,7 @@ test('boss routes are open straight lines, with a warning that lasts over two se
     bosses++;
     assert.equal(e.a[1], e.b[1], r.id + ' boss walks along one row');
     for (let c = e.a[0]; c <= e.b[0]; c++) assert.ok(!'TWC#g'.includes(r.grid[e.a[1]][c]), r.id + ' boss path ' + c);
-    assert.ok(e.hp >= 1 && e.hp <= (e.kind === 'owl' ? 9 : 4) && e.speed <= 0.6);   // the owl fight was asked to be 3 times longer
+    assert.ok(e.hp >= 1 && e.hp <= (e.kind === 'owl' ? 9 : e.kind === 'condor' ? 10 : 4) && e.speed <= 0.6);   // the owl fight was asked to be 3 times longer
     assert.ok(r.ents.some(x => x.t === 'exit' && x.need), r.id + ' the way on stays closed until the boss is beaten');
   }
   assert.ok(bosses >= 2);
@@ -247,5 +248,5 @@ test('every hidden room can be found, holds a treasure and has an open way back'
     assert.ok(to.ents.some(e => e.t === 'pickup' && Chapter1.COLLECTIBLES[e.id]), to.id + ' has a collectible');
     assert.ok(to.ents.some(e => e.t === 'exit' && e.to === 'back' && !e.need), to.id + ' the way back is never locked');
   }
-  assert.equal(n, 6);
+  assert.equal(n, 7);
 });

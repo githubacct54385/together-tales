@@ -10,8 +10,10 @@ const Wallet = (() => {
     { id: 'propeller', slot: 'hat', name: 'Propeller cap', price: 15 },
     { id: 'chicken', slot: 'hat', name: 'Chicken hat', price: 30 },
     { id: 'crown', slot: 'hat', name: 'Golden crown', price: 60 },
+    { id: 'condorhat', slot: 'hat', name: 'Condor hat', price: 45 },
     { id: 'redcape', slot: 'cape', name: 'Hero cape', price: 30 },
     { id: 'rainbowcape', slot: 'cape', name: 'Rainbow cape', price: 50 },
+    { id: 'cloudcape', slot: 'cape', name: 'Cloud cape', price: 55 },
     { id: 'pinkboots', slot: 'boots', name: 'Bubblegum boots', price: 15 },
     { id: 'bananaboots', slot: 'boots', name: 'Banana boots', price: 20 },
     { id: 'sparkles', slot: 'trail', name: 'Sparkle trail', price: 25 },
@@ -72,7 +74,7 @@ const Wallet = (() => {
 
   // ---------------------------------------------------------------- where the coins lie in a room
   // Only tiles that can be walked to from the start without solving anything, so a coin is never a tease.
-  const BLOCKED = 'TW#CVgLH';   // and chests are solid
+  const BLOCKED = 'TW#CVgLHk';   // and chests are solid
   function spots(room, n) {
     const T = 16, OY = 2, rows = room.grid.length, cols = room.grid[0].length;
     const shut = new Set(), busy = new Set(), at = (c, r) => c + ',' + r;
