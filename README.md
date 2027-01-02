@@ -22,6 +22,8 @@ Seven chapters, played in order. New Game starts at Chapter One and saves as you
 | 6. The Cranky Storm Condor (37–44) | Sky | Son's feather glider, Dad's wind bellows |
 | 7. The Glowing Cave (45–52) | A cave | Son's Glow Jar, Dad's Shell Shield |
 
+**Replay a Chapter** on the main menu plays a finished chapter again, every stage in order. Its **Stages** button picks out just one.
+
 Along the way there are side quests, hidden rooms, treasure chests and collectibles, plus coins to spend on silly outfits in the shop.
 
 ## Controls
