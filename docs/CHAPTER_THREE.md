@@ -16,10 +16,18 @@ Everything from Chapters One and Two comes along. New:
 | 15. The Whispering Pines | Three harness pieces (lantern, tiny gap, grappling hook), hook up Jingle the reindeer, wake Old Moss with iced cocoa for the map. |
 | 16. The Frozen Lake | Freeze a path, net a fish for Captain Frosty's toll, slide blocks across the ice. |
 | 17. The Cliff Ride | Dad steers the sled, the son throws snowballs at wolves and ice rocks. |
-| 18. The Snow Giant | Dad drives to the glowing circle, the son shoots that piece off. Six pieces, then the rope trips the giant. The yeti only wanted a friend. |
+| 18. The Snow Giant | Dad drives to the glowing circle, the son shoots that piece off. Six faces, the rope trips the giant, he gets up once for three ice crystals, then the rope again. The yeti only wanted a friend. |
 | 19. Faces for Everyone | Pick up a piece and try it on a snowman. The wrong one gets a funny complaint. |
 
 Stages 17 and 18 are in `src/sled.js`; the rest are rooms in `src/chapter3.js`.
+
+## The Snow Giant fight
+The family said it was over too fast, so it is about three times longer.
+
+- Every piece takes two snowballs. The first makes it wobble.
+- After a piece pops off, the giant hides in a frost bubble until his next giant snowball lands.
+- After the first rope he gets back up with three ice crystals, and throws two snowballs at once.
+- A hit only bumps the sled. Nothing already knocked off comes back.
 
 ## Nobody gets stuck
 - Nobody can lose the sled stages. Going over the edge puts the sled back a short way; being hit only bumps it.
