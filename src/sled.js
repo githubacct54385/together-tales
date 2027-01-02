@@ -14,6 +14,9 @@ const Sled = (() => {
   const GIANT = { x: 160, y: 96 };
   // Where each stolen piece is stuck on the giant: which way Dad has to come from (degrees, 0 = from the right).
   const PIECE_SPOTS = [['nose-orange', 180], ['eye-black', 0], ['eye-blue', 90], ['nose-long', 225], ['eye-purple', 315], ['nose-tiny', 135]];
+  // After the faces the giant gets back up once, with three ice crystals packed on. SPOTS is everything to knock off, in order.
+  const FACES = PIECE_SPOTS.length;
+  const SPOTS = PIECE_SPOTS.concat([['ice', 180], ['ice', 0], ['ice', 90]]);
   const ENDING = [
     'The Yeti: Oof... my giant! He was going to be my friend.',
     'The Yeti: It is very quiet up in the mountains. I only wanted someone to talk to.',
@@ -23,6 +26,7 @@ const Sled = (() => {
   let running = false, paused = false, testRun = false, stageId = 17, kind = 'ride', cfg = LEVELS.easy;
   let KEYS = {}, f = 0, acc = 0, lastT = 0, state = 'intro', stateT = 0, dist = 0, saved = false, inv = { tools: [], collectibles: [], quests: [] };
   let sled, things, balls, bits, toast = '', toastT = 0, nextThing = 0, count = 0, knocked = 0, slam = null, line = 0, cool = 0;
+  let loose = false, guard = false, tripped = false;   // the Snow Giant: hit once, frost bubble, second round
   const dadP = () => Options.controls('dad'), sonP = () => Options.controls('son');
   const say = (text, frames) => { toast = text; toastT = frames || 200; };
   const scene = hiRes(document.getElementById('game'), 320, VIEW.h);   // the same screen as the other stages: a strip above and below
@@ -45,6 +49,7 @@ const Sled = (() => {
 
   function reset(fromCheckpoint) {
     f = 0; things = []; balls = []; bits = []; toastT = 0; nextThing = 260; count = 0; knocked = 0; slam = null; line = 0; cool = 0;
+    loose = false; guard = false; tripped = false;
     dist = fromCheckpoint ? HALFWAY : 0; saved = !!fromCheckpoint;
     sled = kind === 'ride' ? { x: 80, y: middle(dist + 80), hurt: 0, face: 1 } : { x: 58, y: 140, hurt: 0, face: 1 };
     state = 'intro'; stateT = 0; took = {};
@@ -100,12 +105,13 @@ const Sled = (() => {
   }
 
   // ---------------------------------------------------------------- the Snow Giant
-  const giantScale = () => 1 - knocked * 0.07;
+  const giantScale = () => tripped ? 0.86 - (knocked - FACES) * 0.07 : 1 - knocked * 0.07;
+  const ropeDue = () => knocked >= (tripped ? SPOTS.length : FACES);
   const angleDiff = (a, b) => Math.abs(((a - b + 540) % 360) - 180);
   const sledAngle = () => (Math.atan2(sled.y - GIANT.y, sled.x - GIANT.x) * 180 / Math.PI + 360) % 360;
-  const pieceAt = i => { const a = PIECE_SPOTS[i][1] * Math.PI / 180, r = 25 * giantScale(); return { x: GIANT.x + Math.cos(a) * r, y: GIANT.y - 6 + Math.sin(a) * r }; };
-  const driveTo = i => { const a = PIECE_SPOTS[i][1] * Math.PI / 180; return { x: GIANT.x + Math.cos(a) * 80, y: GIANT.y + Math.sin(a) * 62 }; };
-  const inPlace = () => knocked < PIECE_SPOTS.length && angleDiff(sledAngle(), PIECE_SPOTS[knocked][1]) < cfg.arc && Math.hypot(sled.x - GIANT.x, sled.y - GIANT.y) < 112;
+  const pieceAt = i => { const a = SPOTS[i][1] * Math.PI / 180, r = 25 * giantScale(); return { x: GIANT.x + Math.cos(a) * r, y: GIANT.y - 6 + Math.sin(a) * r }; };
+  const driveTo = i => { const a = SPOTS[i][1] * Math.PI / 180; return { x: GIANT.x + Math.cos(a) * 80, y: GIANT.y + Math.sin(a) * 62 }; };
+  const inPlace = () => !ropeDue() && angleDiff(sledAngle(), SPOTS[knocked][1]) < cfg.arc && Math.hypot(sled.x - GIANT.x, sled.y - GIANT.y) < 112;
   const ropeNear = () => Math.hypot(sled.x - GIANT.x, sled.y - GIANT.y) < 85;
   function updateGiant() {
     const d = steer();
@@ -113,15 +119,41 @@ const Sled = (() => {
     if (d.dx) sled.face = d.dx;
     const gx = sled.x - GIANT.x, gy = sled.y - GIANT.y, l = Math.hypot(gx, gy), min = 44 * giantScale();
     if (l < min) { sled.x = GIANT.x + (gx / (l || 1)) * min; sled.y = GIANT.y + (gy / (l || 1)) * min; }
-    if (state === 'rope') { if (++stateT > 70) { state = 'ending'; stateT = 0; line = 0; Sound.play('slam'); burst(GIANT.x, GIANT.y, '#ffffff', 60); } return; }
-    if (knocked >= PIECE_SPOTS.length) return;                        // all pieces off: just the rope left
+    if (state === 'rope') {
+      if (++stateT > 70) {
+        state = tripped ? 'ending' : 'up'; stateT = 0; line = 0; Sound.play('slam'); burst(GIANT.x, GIANT.y, '#ffffff', 60);
+        if (state === 'up') say('CRASH! But the Yeti shouts: "Get up, big friend!"', 180);
+      }
+      return;
+    }
+    if (ropeDue()) return;                                            // everything is off: just the rope left
     if (slam) {
       if (--slam.t <= 0) {
         Sound.play('slam'); burst(slam.x, slam.y, '#ffffff', 30);
-        if (Math.hypot(sled.x - slam.x, sled.y - slam.y) < 24) bump(sled.x - slam.x || 1, sled.y - slam.y);
+        for (const m of slamMarks()) {
+          if (m !== slam) burst(m.x, m.y, '#ffffff', 30);
+          if (Math.hypot(sled.x - m.x, sled.y - m.y) < 24) bump(sled.x - m.x || 1, sled.y - m.y);
+        }
         slam = null;
+        if (guard) { guard = false; Sound.play('clang'); say('Crack! The frost bubble broke. Your turn!', 160); }
       }
-    } else if (--nextThing <= 0) { nextThing = cfg.slam; slam = { x: sled.x, y: sled.y, t: cfg.telegraph, max: cfg.telegraph }; Sound.play('warn'); if (count++ === 0) say('A giant snowball! Dad, steer out of the red circle!', 200); }
+    } else if (--nextThing <= 0) {
+      nextThing = cfg.slam; slam = { x: sled.x, y: sled.y, t: cfg.telegraph, max: cfg.telegraph }; Sound.play('warn');
+      if (tripped) slam.two = secondMark();
+      if (count++ === 0) say('A giant snowball! Dad, steer out of the red circle!', 200);
+    }
+  }
+  const slamMarks = () => !slam ? [] : slam.two ? [slam, slam.two] : [slam];
+  // In the second round a second snowball lands where Dad wants to go next, or across the giant if he is already there.
+  function secondMark() {
+    const to = driveTo(knocked);
+    return Math.hypot(to.x - sled.x, to.y - sled.y) > 60 ? to : { x: 2 * GIANT.x - sled.x, y: Math.max(40, Math.min(H - 16, 2 * GIANT.y - sled.y)) };
+  }
+  function updateUp() {
+    if (stateT === 70) { Sound.play('warn'); say('The Yeti packs on more snow, and three ICE CRYSTALS!', 220); }
+    if (stateT < 180) return;
+    tripped = true; loose = false; state = 'play'; stateT = 0; nextThing = 150;
+    say('Knock off the crystals! Watch out, TWO snowballs now!', 260);
   }
 
   // ---------------------------------------------------------------- snowballs
@@ -134,10 +166,11 @@ const Sled = (() => {
       const ahead = things.filter(t => screenX(t) > sled.x - 10 && screenX(t) < W).sort((a, b) => Math.hypot(screenX(a) - sled.x, a.y - sled.y) - Math.hypot(screenX(b) - sled.x, b.y - sled.y));
       target = ahead[0] || null;
       to = target ? { x: screenX(target), y: target.y - 4 } : { x: from.x + 100, y: from.y };
-    } else if (knocked >= PIECE_SPOTS.length) {
+    } else if (ropeDue()) {
       if (!ropeNear()) { say('Too far for the rope! Dad, drive closer.', 120); return; }
-      state = 'rope'; stateT = 0; Sound.play('hook'); say('The rope wraps around the giant\'s legs...', 120); return;
-    } else if (inPlace()) { to = pieceAt(knocked); target = 'piece'; }
+      state = 'rope'; stateT = 0; balls = []; Sound.play('hook'); say('The rope wraps around the giant\'s legs...', 120); return;
+    } else if (guard) { to = { x: GIANT.x, y: GIANT.y - 6 }; say('Clink! A frost bubble. Dodge the giant snowball first!', 120); }
+    else if (inPlace()) { to = pieceAt(knocked); target = 'piece'; }
     else { to = { x: GIANT.x, y: GIANT.y - 6 }; say('Plop! Dad, steer to the glowing circle first.', 100); }
     const dx = to.x - from.x, dy = to.y - from.y, len = Math.hypot(dx, dy) || 1;
     Sound.play('throw'); balls.push({ x: from.x, y: from.y, vx: dx / len * 4, vy: dy / len * 4, target, t: target ? Math.ceil(len / 4) + 6 : Math.min(30, Math.ceil(len / 4)) });
@@ -149,18 +182,26 @@ const Sled = (() => {
         for (const t of things) if (!t.gone && b.t > 0 && Math.hypot(b.x - screenX(t), b.y - (t.y - 4)) < 11) {
           t.gone = true; b.t = 0; Wallet.add(1); Sound.play(t.type === 'wolf' ? 'pop' : 'poof'); burst(b.x, b.y, t.type === 'wolf' ? '#c8c8d8' : '#bff0ff', 14);
         }
-      } else if (b.target === 'piece' && knocked < PIECE_SPOTS.length) {
+      } else if (b.target === 'piece' && !guard && !ropeDue()) {
         const p = pieceAt(knocked);
         if (Math.hypot(b.x - p.x, b.y - p.y) < 8) {
-          knocked++; b.t = 0; Wallet.add(2); slam = null; nextThing = Math.max(nextThing, 120); Sound.play('hit'); burst(p.x, p.y, '#ffd34d', 26);
-          const left = PIECE_SPOTS.length - knocked;
-          say(left ? 'POP! It fell in the snow! ' + left + ' to go!' : 'All the faces are off! Dad drive close, Son: throw the rope!', 220);
+          b.t = 0; Sound.play('hit'); burst(p.x, p.y, '#ffd34d', loose ? 26 : 10);
+          if (!loose) { loose = true; say('Wobble! It is coming loose. One more!', 140); }
+          else popPiece();
         }
       }
       if (b.t <= 0) burst(b.x, b.y, '#ffffff', 5);
     }
     balls = balls.filter(b => b.t > 0);
     things = things.filter(t => !t.gone);
+  }
+
+  function popPiece() {
+    knocked++; loose = false; Wallet.add(2); slam = null;
+    if (ropeDue()) { guard = false; say(tripped ? 'All the crystals are off! Dad drive close, Son: throw the rope!' : 'All the faces are off! Dad drive close, Son: throw the rope!', 220); return; }
+    guard = true; nextThing = 45;                                     // he hides in a frost bubble until his next snowball lands
+    const left = (tripped ? SPOTS.length : FACES) - knocked;
+    say('POP! ' + left + ' to go! Now he is in a frost bubble. Dodge!', 200);
   }
 
   function update() {
@@ -172,6 +213,7 @@ const Sled = (() => {
     if (state === 'play') { kind === 'ride' ? updateRide() : updateGiant(); updateBalls(); }
     else if (state === 'fall') updateFall();
     else if (state === 'rope') updateGiant();
+    else if (state === 'up') updateUp();
   }
 
   // ---------------------------------------------------------------- input
@@ -252,8 +294,11 @@ const Sled = (() => {
     else if (!(sled.hurt > 0 && sled.hurt % 8 < 3)) drawSled(sled.x, sled.y + 4, 1);
   }
   function giantArt() {
-    const k = giantScale() * (state === 'rope' ? 1 - stateT / 400 : 1), sway = Math.sin(f / 30) * 2;
-    scene.save(); scene.translate(GIANT.x + sway, GIANT.y + 30); scene.scale(k, k); if (state === 'rope') scene.rotate(stateT / 90);
+    const rise = state === 'up' ? Math.min(1, Math.max(0, stateT - 60) / 100) : 0;   // lying down, then growing back up
+    const down = giantScale() * (1 - 71 / 400), sway = Math.sin(f / 30) * 2;
+    const k = state === 'up' ? down + (0.86 - down) * rise : giantScale() * (state === 'rope' ? 1 - stateT / 400 : 1);
+    const tilt = state === 'up' ? (1 - rise) * 0.8 : state === 'rope' ? stateT / 90 : 0;
+    scene.save(); scene.translate(GIANT.x + sway, GIANT.y + 30); scene.scale(k, k); scene.rotate(tilt);
     shadow(scene, 0, 0, 62);
     sphere(scene, 0, -16, 28, 20, SNOW);
     for (const d of [-1, 1]) sphere(scene, d * 30, -30 + Math.sin(f / 22) * d * 3, 9, 11, SNOW);
@@ -262,30 +307,42 @@ const Sled = (() => {
     for (const d of [-1, 1]) { oval(scene, d * 6, -63, 2.2, 2.2, '#3ab0ff'); glow(scene, d * 6, -63, 7, '80,180,255', 0.8); }
     scene.restore();
   }
+  function crystalArt(x, y, s) {
+    poly(scene, [[x, y - 8 * s], [x + 5 * s, y], [x, y + 8 * s], [x - 5 * s, y]], '#1d5f9a');
+    poly(scene, [[x, y - 6 * s], [x + 3.4 * s, y], [x, y + 6 * s], [x - 3.4 * s, y]], '#7fdcff');
+    poly(scene, [[x, y - 6 * s], [x, y], [x - 3.4 * s, y]], '#e8fbff');
+  }
   function drawGiant() {
     scene.fillStyle = '#cfe2f2'; scene.fillRect(0, 0, W, H);
     for (let i = 0; i < 50; i++) oval(scene, Scenery.noise(i, 4) * 320, Scenery.noise(i, 5) * 180, 6 + Scenery.noise(i, 6) * 14, 4, i % 2 ? 'rgba(255,255,255,0.5)' : 'rgba(130,170,212,0.22)');
     scene.fillStyle = '#1a2448'; scene.fillRect(0, 0, W, 30); aurora();
     for (let x = 0; x <= W; x += 32) poly(scene, [[x - 24, 34], [x, 16 + (x % 64 ? 6 : 0)], [x + 24, 34]], '#8aa4cc');
-    if (state === 'play' && knocked < PIECE_SPOTS.length) {                       // where Dad should drive
+    if (state === 'play' && !ropeDue()) {                                        // where Dad should drive
       const to = driveTo(knocked), on = inPlace();
       oval(scene, to.x, to.y, 17, 12, on ? 'rgba(90,220,110,0.5)' : 'rgba(255,200,40,' + (0.35 + 0.2 * Math.sin(f / 8)).toFixed(2) + ')');
     }
-    if (slam) {
+    for (const m of slamMarks()) {
       const k = 1 - slam.t / slam.max;
-      oval(scene, slam.x, slam.y, 24, 18, 'rgba(255,60,60,0.25)'); oval(scene, slam.x, slam.y, 24 * k, 18 * k, 'rgba(255,70,70,0.45)');
-      if (slam.t < 50) { const e = 1 - slam.t / 50; snowball(scene, GIANT.x + (slam.x - GIANT.x) * e, GIANT.y - 40 + (slam.y - GIANT.y + 40) * e - Math.sin(e * Math.PI) * 30, 8); }
+      oval(scene, m.x, m.y, 24, 18, 'rgba(255,60,60,0.25)'); oval(scene, m.x, m.y, 24 * k, 18 * k, 'rgba(255,70,70,0.45)');
+      if (slam.t < 50) { const e = 1 - slam.t / 50; snowball(scene, GIANT.x + (m.x - GIANT.x) * e, GIANT.y - 40 + (m.y - GIANT.y + 40) * e - Math.sin(e * Math.PI) * 30, 8); }
     }
-    for (let i = 0; i < knocked; i++) { const a = PIECE_SPOTS[i][1] * Math.PI / 180; pieceArt(scene, PIECE_SPOTS[i][0], GIANT.x + Math.cos(a) * 58, Math.min(172, GIANT.y + Math.sin(a) * 48 + 16), 1.4); }
+    for (let i = 0; i < Math.min(knocked, FACES); i++) { const a = PIECE_SPOTS[i][1] * Math.PI / 180; pieceArt(scene, PIECE_SPOTS[i][0], GIANT.x + Math.cos(a) * 58, Math.min(172, GIANT.y + Math.sin(a) * 48 + 16), 1.4); }
     const down = state === 'ending' || state === 'won';
     const behind = sled.y < GIANT.y + 14;
     if (behind && !down) drawSled(sled.x, sled.y, sled.face);
     if (!down) {
       giantArt();
-      for (let i = knocked; i < PIECE_SPOTS.length; i++) {
-        const p = pieceAt(i);
-        if (i === knocked && state === 'play') glow(scene, p.x, p.y, 13, '255,220,90', 0.7 + 0.3 * Math.sin(f / 6));
-        pieceArt(scene, PIECE_SPOTS[i][0], p.x, p.y, i === knocked ? 1.7 : 1.1);
+      if (state === 'up') yetiArt(scene, 268, 70, f, true);
+      for (let i = knocked; i < (tripped ? SPOTS.length : FACES); i++) {
+        const p = pieceAt(i), next = i === knocked && state === 'play';
+        if (next && loose) p.x += Math.sin(f / 3) * 1.5;
+        if (next && !guard) glow(scene, p.x, p.y, 13, '255,220,90', 0.7 + 0.3 * Math.sin(f / 6));
+        const size = i === knocked ? 1.7 : 1.1;
+        if (SPOTS[i][0] === 'ice') crystalArt(p.x, p.y, size * 0.7); else pieceArt(scene, SPOTS[i][0], p.x, p.y, size);
+      }
+      if (guard) {                                                    // the frost bubble
+        scene.fillStyle = 'rgba(150,215,255,0.18)'; scene.strokeStyle = 'rgba(70,150,230,0.85)'; scene.lineWidth = 1.5;
+        scene.beginPath(); scene.arc(GIANT.x, GIANT.y - 4, 50 * giantScale() + Math.sin(f / 8), 0, 6.3); scene.fill(); scene.stroke();
       }
     } else {
       for (const [x, y, r] of [[140, 108, 18], [172, 112, 22], [158, 96, 15], [192, 104, 12]]) sphere(scene, x, y, r, r * 0.7, SNOW);
@@ -293,7 +350,7 @@ const Sled = (() => {
     }
     if (!behind || down) drawSled(sled.x, sled.y, sled.face);
     if (state === 'rope') { scene.strokeStyle = ROPE[1]; scene.lineWidth = 1.6; scene.beginPath(); scene.moveTo(sled.x, sled.y - 12); const k = Math.min(1, stateT / 30); scene.lineTo(sled.x + (GIANT.x - sled.x) * k, sled.y - 12 + (GIANT.y + 20 - sled.y + 12) * k); scene.stroke(); }
-    if (state === 'play' && knocked >= PIECE_SPOTS.length) { scene.strokeStyle = ropeNear() ? '#3fd06a' : '#ffc928'; scene.lineWidth = 1.5; scene.beginPath(); scene.ellipse(GIANT.x, GIANT.y + 14, 85, 62, 0, 0, Math.PI * 2); scene.stroke(); }
+    if (state === 'play' && ropeDue()) { scene.strokeStyle = ropeNear() ? '#3fd06a' : '#ffc928'; scene.lineWidth = 1.5; scene.beginPath(); scene.ellipse(GIANT.x, GIANT.y + 14, 85, 62, 0, 0, Math.PI * 2); scene.stroke(); }
   }
   function card(title, lines, prompt) {
     const h = 44 + lines.length * 11;
@@ -315,12 +372,13 @@ const Sled = (() => {
     const dn = dadP(), sn = sonP();
     scene.font = UI_FONT(7.5, true);
     const goal = kind === 'ride' ? 'Dad steers (' + dn.label + '). Son throws (' + sn.actName + ').'
-      : knocked >= PIECE_SPOTS.length ? 'Goal: drive close and throw the rope!' : 'Goal: knock the faces off (' + knocked + ' of ' + PIECE_SPOTS.length + ')';
+      : state === 'up' ? 'Goal: get ready!' : ropeDue() ? 'Goal: drive close and throw the rope!'
+      : tripped ? 'Goal: knock off the ice crystals (' + (knocked - FACES) + ' of ' + (SPOTS.length - FACES) + ')' : 'Goal: knock the faces off (' + knocked + ' of ' + FACES + ')';
     const gw = scene.measureText(goal).width + 16;
     if (state !== 'ending' && state !== 'won') { panel(scene, 160 - gw / 2, -13, gw, 12.5); label(scene, goal, 160, -4, '#ffe36e'); }
     if (kind === 'ride') { panel(scene, 244, 3, 73, 9); pill(scene, 247, 6, 67, 3, 1.5, '#34507c'); pill(scene, 247, 6, Math.max(2, 67 * Math.min(1, dist / LENGTH)), 3, 1.5, '#ffe36e'); }
     coinArt(scene, 9, 8.5, 0); scene.font = UI_FONT(7, true); label(scene, String(Wallet.coins()), 15, 11, '#ffe36e', 'left'); scene.font = UI_FONT(7.5, true);
-    if (toastT > 0 && (state === 'play' || state === 'fall' || state === 'rope')) messageBar(scene, toast);
+    if (toastT > 0 && (state === 'play' || state === 'fall' || state === 'rope' || state === 'up')) messageBar(scene, toast);
     else if (state === 'play' || state === 'fall') messageBar(scene, 'Dad: steer with ' + dn.label + '    Son: throw with ' + sn.actName);
     if (state === 'intro') kind === 'ride'
       ? card('The Cliff Ride', ['Dad: steer away from the edges and cracks.', 'Son: press ' + sn.actName + ' to throw snowballs at wolves and ice.', 'Fall off? Whistle! You only go back a little way.'], 'press ACTION to go')
@@ -357,7 +415,7 @@ const Sled = (() => {
     stop() { running = false; },
     _debug: {
       step(n) { for (let i = 0; i < n; i++) update(); render(); },
-      state: () => ({ state, dist, knocked, saved, sled: [sled.x, sled.y], things: things.map(t => ({ type: t.type, x: screenX(t), y: t.y })), slam: slam && Object.assign({}, slam), line, toast }),
+      state: () => ({ state, dist, knocked, loose, guard, tripped, saved, sled: [sled.x, sled.y], things: things.map(t => ({ type: t.type, x: screenX(t), y: t.y })), slam: slam && Object.assign({}, slam), line, toast }),
       key(code) { onKeyDown({ code, repeat: false, preventDefault() {} }); KEYS[code] = false; },
       hold(code, on) { on ? Keys.down(KEYS, code) : (KEYS[code] = 0); },
       put(x, y) { sled.x = x; sled.y = y; },
