@@ -30,6 +30,9 @@ small { opacity: 0.8; }
 #menu h2 { margin-bottom: 0.5em; }
 #selectList { gap: 0.3em; }
 #selectList button { font-size: 0.85em; padding: 0.3em 1em; min-width: 18em; }
+#selectList .row { display: flex; gap: 0.5em; }
+#selectList .row button:last-child { min-width: 0; }
+#selectList button.one { font-size: 0.75em; }
 #collectList { text-align: left; display: grid; gap: 0.5em; }
 .collect { background: #2c3766; border: 2px solid #2b1d14; border-radius: 0.5em; padding: 0.4em 0.8em; display: grid; font-size: 0.85em; }
 .collect.missing { opacity: 0.6; }

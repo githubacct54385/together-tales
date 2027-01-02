@@ -43,6 +43,23 @@ const Stages = (() => {
   const byId = id => LIST.find(s => s.id === id) || null;
   // The first stage that can be played, for New Game.
   const firstPlayable = () => LIST.find(s => s.ready);
-  return { LIST, byId, firstPlayable };
+  const CHAPTERS = [
+    { n: 1, name: 'The Broken Bridges', first: 1, last: 8 },
+    { n: 2, name: 'Cinder Mountain', first: 9, last: 13 },
+    { n: 3, name: 'The Frozen Tundra', first: 14, last: 19 },
+    { n: 4, name: "The Pharaoh's Mystery", first: 20, last: 28 },
+    { n: 5, name: 'The Cheesy Moon', first: 29, last: 36 },
+    { n: 6, name: 'The Cranky Storm Condor', first: 37, last: 44 },
+  ];
+  // The chapters a family can replay. "end" is the last stage a replay plays: the chapter's last one,
+  // or, in a chapter the story has not finished, the last stage the family got through.
+  function replayable(save) {
+    if (!save) return [];
+    return CHAPTERS.map(c => {
+      const finished = save.stage > c.last || (save.stage === c.last && save.checkpoint === 1);
+      return Object.assign({ finished, end: finished ? c.last : save.stage - 1 }, c);
+    }).filter(c => c.end >= c.first);
+  }
+  return { LIST, CHAPTERS, byId, firstPlayable, replayable };
 })();
 if (typeof module !== 'undefined' && module.exports) module.exports = Stages;

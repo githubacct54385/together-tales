@@ -21,6 +21,8 @@ Six chapters, played in order. New Game starts at Chapter One and saves as you g
 | 5. The Cheesy Moon (29–36) | Space | Son's cheese jetpack, Dad's star lasso |
 | 6. The Cranky Storm Condor (37–44) | Sky | Son's feather glider, Dad's wind bellows |
 
+**Replay a Chapter** on the main menu plays a finished chapter again, every stage in order. Its **Stages** button picks out just one.
+
 Along the way there are side quests, hidden rooms, treasure chests and collectibles, plus coins to spend on silly outfits in the shop.
 
 ## Controls
