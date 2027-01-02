@@ -8,6 +8,7 @@ const Stages = (() => {
   const four = extra => three(['launcher'].concat(extra));
   const desert = (id, name, extra) => ({ id, name, ready: true, grants: four(extra === undefined ? ['mirror'] : extra) });
   const space = (id, name, extra) => ({ id, name, ready: true, grants: four(['mirror'].concat(extra || [])) });
+  const cave = (id, name, extra) => ({ id, name, ready: true, grants: four(['mirror'].concat(extra === undefined ? ['jar', 'shell'] : extra)) });
   const LIST = [
     { id: 1, name: "Fishmonger's Bridge", ready: true, hasCheckpoint: true, grants: { tools: [], helped: [] } },
     { id: 2, name: 'Net Fishing', ready: true, grants: { tools: ['net'], helped: ['fishmonger'] } },
@@ -34,6 +35,8 @@ const Stages = (() => {
     space(29, "The Mouse's Message"), space(30, 'Build the Rocket'), space(31, 'Stinky Fuel'), space(32, 'Moon Landing'),
     space(33, 'Cheese Bridge', ['jetpack', 'lasso']), space(34, 'Crater Lift', ['jetpack', 'lasso']),
     space(35, "The Owl's Hideout", ['jetpack', 'lasso']), space(36, "The Owl's Big Rocket", ['jetpack', 'lasso']),
+    cave(45, 'The Cave Mouth', []), cave(46, 'Mushroom Grotto', []), cave(47, 'Dripping Falls', ['jar']), cave(48, 'Crystal Echo Hall'),
+    cave(49, 'The Underground River'), cave(50, 'Mine Cart Rails'), cave(51, 'The Sleeping Guardian'), cave(52, 'The Glowing Water Escape'),
   ];
   const byId = id => LIST.find(s => s.id === id) || null;
   // The first stage that can be played, for New Game.
