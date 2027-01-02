@@ -151,6 +151,10 @@ const Adventure = (() => {
       case 'bottle-message': rect(ctx, x - 4, y - 4, 8, 11, ['#d8fff0', '#7fd0b0', '#3f8a72', OUT]); rect(ctx, x - 2, y - 8, 4, 4, ['#d8fff0', '#7fd0b0', '#3f8a72', OUT]); ctx.fillStyle = '#fffbe0'; ctx.fillRect(x - 2, y - 2, 4, 6); break;
       case 'wind-up-frog': sphere(ctx, x, y + 2, 6, 4, LEAF2); sphere(ctx, x - 3, y - 3, 2.5, 2.5, LEAF2); sphere(ctx, x + 3, y - 3, 2.5, 2.5, LEAF2); rect(ctx, x + 5, y - 1, 5, 2, GOLD); break;
       case 'singing-shell': sphere(ctx, x, y + 1, 6, 5, ['#ffe4ee', '#f4a6c0', '#a8507a', OUT]); ctx.fillStyle = OUT; for (let i = -3; i <= 3; i += 3) ctx.fillRect(x + i, y - 2, 1, 6); break;
+      case 'jar': rect(ctx, x - 5, y - 5, 10, 12, ['#eaffff', '#a8ecf4', '#4aa8c0', OUT]); rect(ctx, x - 4, y - 8, 8, 3, WOOD); ctx.fillStyle = '#d6ff7a'; ctx.fillRect(x - 2, y - 1, 2, 2); ctx.fillRect(x + 1, y + 2, 2, 2); break;
+      case 'shell': sphere(ctx, x, y + 1, 8, 7, ['#ffe4ee', '#f4a6c0', '#a8507a', OUT]); ctx.fillStyle = '#a8507a'; for (let i = -4; i <= 4; i += 4) ctx.fillRect(x + i, y - 3, 1, 8); break;
+      case 'map-two': rect(ctx, x - 7, y - 5, 14, 11, ['#fff6d8', '#e8d4a0', '#a8884c', OUT]); ctx.fillStyle = '#b4533c'; ctx.fillRect(x - 3, y - 1, 2, 2); ctx.fillRect(x + 1, y + 1, 2, 2); break;
+      case 'singing-geode': sphere(ctx, x, y + 1, 7, 6, ['#c8c8d8', '#8a8aa0', '#55556c', OUT]); poly(ctx, [[x - 4, y + 2], [x, y - 4], [x + 4, y + 2]], '#c6a8ff'); break;
       case 'flour': rect(ctx, x - 6, y - 7, 12, 14, ['#ffffff', '#ececec', '#b0b0b0', OUT]); ctx.fillStyle = OUT; ctx.fillRect(x - 3, y - 7, 6, 2); break;
       case 'mirror': sphere(ctx, x, y - 2, 6, 6, GOLD); oval(ctx, x, y - 2, 3.8, 3.8, '#e8ffff'); rect(ctx, x - 1.5, y + 3, 3, 6, GOLD); break;
       case 'bell-gap': case 'bell-snow': sphere(ctx, x, y, 4.5, 4.5, GOLD); rect(ctx, x - 5, y + 2, 10, 3, GOLD); break;
@@ -275,6 +279,13 @@ const Adventure = (() => {
     hurtBoss: bo => hurtBoss(bo),
   });
 
+  const cave = Cave.make({
+    room: () => room, rt: () => rt, s: () => s, f: () => f, dadP, sonP,
+    say: (t, n) => say(t, n), burst: (x, y, c, n) => burst(x, y, c, n), hasTool: t => hasTool(t),
+    holding: p => p.act.some(k => KEYS[k]), axis: p => Keys.axis(KEYS, p.keys.up, p.keys.down),
+    repaint: () => { rt.bg = Scenery.paint(room, rt.grid); }, shake: n => { shake = Math.max(shake, n); }, drop: (x, y, n) => drop(x, y, n),
+  });
+
   let running = false, paused = false, testRun = false, acc = 0, lastT = 0, f = 0;
   let KEYS = {}, stageId = 1, stage = null, room = null, rt = null, s = null, mode = 'play';
   let back = null;                 // the room left behind while in a hidden room
@@ -336,6 +347,7 @@ const Adventure = (() => {
     puzzles.enter();
     space.enter();
     sky.enter();
+    cave.enter();
     s.gateOpen = {}; s.cargo = s.cargo || { dad: null, son: null }; s.carry = false; s.water = false; s.planks = s.planks || 0; s.hands = { dad: null, son: null };
     rt.bg = Scenery.paint(r, rt.grid);
     arrive(r.start.dad, r.start.son, silent);
@@ -406,7 +418,7 @@ const Adventure = (() => {
       if (special === undefined ? solidChar(rt.grid[ty][tx], who) : special) return true;
     }
     for (const g of gateRects()) if (overlap(r, g)) return true;
-    for (const b of puzzles.solidRects().concat(space.solidRects())) if (overlap(r, b)) return true;
+    for (const b of puzzles.solidRects().concat(space.solidRects(), cave.solidRects())) if (overlap(r, b)) return true;
     for (const b of npcBoxes()) if (overlap(r, b)) return true;
     for (const b of ents('bell')) if (overlap(r, bellBox(b))) return true;
     for (const q of ents('shop')) if (overlap(r, { x: q.col * T, y: OY + q.row * T + 4, w: 32, h: 12 })) return true;
@@ -719,6 +731,7 @@ const Adventure = (() => {
     if (swingAtEnemy(p)) return;
     if (sky.act(p)) return;
     if (space.act(p)) return;
+    if (cave.act(p)) return;
     if (puzzles.act(p)) return;
     if (nearShop(p)) { KEYS = {}; PauseMenu.open('shop'); paused = true; return; }
     if (blockNear(p) && !ents('bell').some(b => nearBell(p, b))) return;
@@ -1109,7 +1122,7 @@ const Adventure = (() => {
     if (mode !== 'play') return;
 
     for (const p of players) {
-      if (p.drift || p.ride) continue;
+      if (p.drift || p.ride || cave.locked(p)) { p.moving = 0; continue; }
       if (p.zip) { const z = p.zip, e = ++z.t / z.dur; p.x = z.x0 + (z.x1 - z.x0) * e; p.y = z.y0 + (z.y1 - z.y0) * e - Math.sin(e * Math.PI) * 6; if (z.t >= z.dur) { p.x = z.x1; p.y = z.y1; p.zip = null; Sound.play('thunk'); burst(p.x, p.y, '#cfe4f2', 8);
         if (z.far && !rt.ropes[z.k]) { rt.ropes[z.k] = true; say('The rope is tied! Press ACTION at either end to cross, both of you.', 320); } } continue; }
       if (p.sw && ++p.sw.t >= p.sw.dur) p.sw = null;
@@ -1129,7 +1142,7 @@ const Adventure = (() => {
     updateEnemies(); updateBoss(); updateBalls(); slideBlocks(); updateSpouts();
     if (hasTool('hook') && !s.flags.hookHint && players.some(p => ents('post').some(po => inTiles(p, po.from)))) { s.flags.hookHint = true; say('A glowing post! Son: press ACTION to throw the grappling hook. The rope stays tied!', 320); }
     if (!hasTool('boots') && !s.flags.bootsHint && players.some(p => [-9, 0, 9].some(dx => (rt.grid[Math.floor((p.y - 3 - OY) / T)] || [])[Math.floor((p.x + dx) / T)] === 'L'))) { s.flags.bootsHint = true; say('Cooled lava! It is too hot to walk on without special boots.', 220); }
-    puzzles.update(); sky.update(); space.update(); updateGates(); pickups(); updateCoins(); checkExits();
+    puzzles.update(); sky.update(); space.update(); cave.update(); updateGates(); pickups(); updateCoins(); checkExits();
     if (!s.completePending && room.hint && roomT === 1100 && !Object.values(s.gateOpen).some(Boolean)) say(room.hint, 420);
     if (s.completePending) { s.completePending = false; mode = 'complete'; doneT = 0; }
   }
@@ -1197,7 +1210,7 @@ const Adventure = (() => {
       const b = rt.blocks.find(b => Math.abs(b.x + 7 - p.x) < 24 && Math.abs(b.y + 7 - (p.y - 3)) < 24);
       if (b) return [b.who === 'dad' && p !== dadP ? 'Dad: hold ' + dadP.actName + ' to grab the stone block' : p.name + ': hold ' + p.actName + ' to grab the block', '#ffe36e'];
     }
-    return sky.prompt() || space.prompt() || padPrompt() || puzzles.prompt();
+    return sky.prompt() || space.prompt() || cave.prompt() || padPrompt() || puzzles.prompt();
   }
   function drawBottom() {
     const early = roomT < 900, talker = players.find(p => ents('npc').some(n => nearNpc(p, n)));
@@ -1408,6 +1421,7 @@ const Adventure = (() => {
     puzzles.draw(scene, items, f);
     space.draw(scene, items, f);
     sky.draw(scene, items, f);
+    cave.draw(scene, items, f);
     ents('post').forEach((po, k) => { if (rt.ropes[k]) items.push({ y: 1, draw: () => {
       const y = OY + po.row * T + 8, a = tileCx(po.home[0]), b = tileCx(po.col), x0 = Math.min(a, b), x1 = Math.max(a, b);
       for (let x = x0; x <= x1; x += 2) { scene.fillStyle = (x - x0) % 4 ? ROPE[1] : ROPE[0]; scene.fillRect(x, y + Math.round(Math.sin((x - x0) / (x1 - x0) * Math.PI) * 3), 2, 2); }
@@ -1440,7 +1454,7 @@ const Adventure = (() => {
       } });
     }
     if (rt.rock) items.push({ y: rt.rock.y + rt.rock.h, draw: () => { shadow(scene, rt.rock.x + 7, rt.rock.y + 12, 14); sphere(scene, rt.rock.x + 7, rt.rock.y + 7, 8, 7, ROCK); } });
-    for (const p of players) items.push({ y: p.y, draw: () => {
+    for (const p of players) items.push({ y: cave.riding() ? p.y + 20 : p.y, draw: () => {
       const walking = p.moving > 0 || p.zip;
       const still = roomT < 2 || (!walking && !p.sw && roomT % 600 > 420);   // after standing a while they look out at you
       const up = p.fly ? 9 + Math.sin(f / 6) : p.drift ? 6 : 0, aloft = room.theme === 'sky';
@@ -1462,6 +1476,7 @@ const Adventure = (() => {
     }
     space.drawOver(scene);
     sky.drawOver(scene);
+    cave.drawOver(scene, f);
     drawLights(); drawParticles();
     for (const q of rt.fly) coinArt(scene, q.x, q.y, f * 3 + q.x);
     if (!room.dark) for (const b of bugs) { const w = Math.floor(f / 6 + b.a) % 2; scene.fillStyle = b.c; scene.fillRect(Math.round(b.x) - 1, Math.round(b.y) - (w ? 1 : 0), 1, 2); scene.fillRect(Math.round(b.x) + 1, Math.round(b.y) - (w ? 1 : 0), 1, 2); scene.fillStyle = OUT; scene.fillRect(Math.round(b.x), Math.round(b.y), 1, 2); }
@@ -1517,7 +1532,7 @@ const Adventure = (() => {
       scene.font = UI_FONT(12, true); centered('Stage ' + stageId + ' complete!', 50, '#ffe36e');
       scene.font = UI_FONT(9); centered(stage.name, 66);
       let y = 86;
-      for (const t of s.gotTools) { centered('You got: ' + ({ net: 'the fishing net', shovel: 'the shovel', lantern: 'the lantern', hook: 'the grappling hook', hammer: 'the Fire and Ice Hammer', boots: 'the lava boots', launcher: 'the snowball launcher', mirror: 'the Sun Mirror', jetpack: 'the cheese jetpack', lasso: 'the star lasso', glider: 'the feather glider', bellows: 'the wind bellows' }[t] || t) + '!', y, '#9dffb0'); y += 12; }
+      for (const t of s.gotTools) { centered('You got: ' + ({ net: 'the fishing net', shovel: 'the shovel', lantern: 'the lantern', hook: 'the grappling hook', hammer: 'the Fire and Ice Hammer', boots: 'the lava boots', launcher: 'the snowball launcher', mirror: 'the Sun Mirror', jetpack: 'the cheese jetpack', lasso: 'the star lasso', glider: 'the feather glider', bellows: 'the wind bellows', jar: 'the Glow Jar', shell: 'the Shell Shield' }[t] || t) + '!', y, '#9dffb0'); y += 12; }
       for (const id of s.gotItems) { centered('Found: ' + Chapter1.COLLECTIBLES[id].name, y, '#ffd34d'); y += 12; }
       if (doneT > 60) { scene.font = UI_FONT(8, true); centered(testRun ? 'Press ACTION to go back to the menu' : 'Press ACTION to go on', 150, '#ffe36e'); }
     }

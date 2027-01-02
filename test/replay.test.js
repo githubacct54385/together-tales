@@ -41,7 +41,7 @@ function boot(saved) {
     finishStage() {
       const id = started[started.length - 1];
       if (id === 7) Raft.hooks.onComplete();
-      else if ([8, 13, 19, 28, 36, 44].includes(id)) Adventure.hooks.onFinish(id);
+      else if ([8, 13, 19, 28, 36, 44, 52].includes(id)) Adventure.hooks.onFinish(id);
       else if (Stages.byId(id).sled) Sled.hooks.onComplete(id);
       else Adventure.hooks.onComplete(id);
     },
@@ -52,12 +52,12 @@ const range = (a, b) => Array.from({ length: b - a + 1 }, (_, i) => a + i);
 
 test('replaying a chapter plays all its stages in order, then stops, and progress stays put', () => {
   for (const c of Stages.CHAPTERS) {
-    const saved = family({ stage: 44, checkpoint: 1 });
+    const saved = family({ stage: 52, checkpoint: 1 });
     const g = boot(saved);
     g.open(); g.chapter(c.n);
     for (let id = c.first; id <= c.last; id++) g.finishStage();
     assert.deepEqual(g.started, range(c.first, c.last), 'chapter ' + c.n);
-    assert.equal(saved.stage, 44);
+    assert.equal(saved.stage, 52);
     assert.equal(saved.checkpoint, 1);
   }
 });

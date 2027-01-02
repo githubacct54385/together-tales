@@ -18,6 +18,8 @@ const PauseMenu = (() => {
     mirror: 'Sun Mirror (Son): bends sunbeams',
     jetpack: 'Cheese jetpack (Son): hold ACTION to fly',
     lasso: 'Star lasso (Dad): grabs and holds things',
+    jar: 'Glow Jar (Son): lights things up',
+    shell: 'Shell Shield (Dad): HOLD ACTION to stop water',
   };
 
   // A "Clues" row appears once a stage has handed out clues to remember.
@@ -116,7 +118,7 @@ const PauseMenu = (() => {
     } else if (page === 'inventory') {
       title('Inventory');
       ctx.font = UI_FONT(7.5);
-      const have = ['sword', 'stick'].concat(['net', 'shovel', 'lantern', 'hook', 'hammer', 'boots', 'launcher', 'mirror', 'jetpack', 'lasso', 'glider', 'bellows'].filter(t => (info.tools || []).includes(t)));
+      const have = ['sword', 'stick'].concat(['net', 'shovel', 'lantern', 'hook', 'hammer', 'boots', 'launcher', 'mirror', 'jetpack', 'lasso', 'glider', 'bellows', 'jar', 'shell'].filter(t => (info.tools || []).includes(t)));
       panel(ctx, 16, 31, 288, 132);
       const gap = Math.min(12, 118 / Math.max(1, have.length));
       have.forEach((t, i) => { oval(ctx, 27, 39.4 + i * gap, 2, 2, '#ffe36e'); text(TOOLS[t], 34, 42 + i * gap, '#fffbe0', 'left'); });

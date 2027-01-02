@@ -10,7 +10,7 @@ No install and no account. Grab a keyboard and sit side by side.
 
 ## The adventure
 
-Six chapters, played in order. New Game starts at Chapter One and saves as you go.
+Seven chapters, played in order. New Game starts at Chapter One and saves as you go.
 
 | Chapter | Where you go | What's new |
 |---|---|---|
@@ -20,6 +20,7 @@ Six chapters, played in order. New Game starts at Chapter One and saves as you g
 | 4. The Pharaoh's Mystery (20–28) | A desert and a pyramid | Son's Sun Mirror |
 | 5. The Cheesy Moon (29–36) | Space | Son's cheese jetpack, Dad's star lasso |
 | 6. The Cranky Storm Condor (37–44) | Sky | Son's feather glider, Dad's wind bellows |
+| 7. The Glowing Cave (45–52) | A cave | Son's Glow Jar, Dad's Shell Shield |
 
 **Replay a Chapter** on the main menu plays a finished chapter again, every stage in order. Its **Stages** button picks out just one.
 
@@ -68,4 +69,4 @@ Progress saves in your browser automatically. **Export Save** downloads a small 
 
 **Changes** go through pull requests. GitHub Pages serves the game from `main`.
 
-**Design notes (spoilers):** [game spec](docs/SPEC.md), [plan](docs/PLAN.md), chapters [two](docs/CHAPTER_TWO.md), [three](docs/CHAPTER_THREE.md), [four](docs/CHAPTER_FOUR.md), [five](docs/CHAPTER_FIVE.md) and [six](docs/CHAPTER_SIX.md), [replay](docs/REPLAY.md), [open questions](docs/OPEN_QUESTIONS.md), and the [original raft run prototype](prototypes/raft-run.html).
+**Design notes (spoilers):** [game spec](docs/SPEC.md), [plan](docs/PLAN.md), chapters [two](docs/CHAPTER_TWO.md), [three](docs/CHAPTER_THREE.md), [four](docs/CHAPTER_FOUR.md), [five](docs/CHAPTER_FIVE.md), [six](docs/CHAPTER_SIX.md) and [seven](docs/CHAPTER_SEVEN.md), [replay](docs/REPLAY.md), [open questions](docs/OPEN_QUESTIONS.md), and the [original raft run prototype](prototypes/raft-run.html).

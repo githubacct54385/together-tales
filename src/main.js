@@ -25,7 +25,7 @@
   }
   const stopAll = () => { Adventure.stop(); Raft.stop(); Sled.stop(); };
   const chapterDone = () => !!(save && (save.stage > 8 || (save.stage === 8 && save.checkpoint === 1)));
-  const allDone = () => !!(save && save.stage === 44 && save.checkpoint === 1);
+  const allDone = () => !!(save && save.stage === 52 && save.checkpoint === 1);
   // replay = playing again from Chapter Select, so progress is not rewound.
   // runTo = the last stage of a whole-chapter replay, or 0 when one stage was picked on its own.
   let replay = false, runTo = 0;
@@ -52,7 +52,7 @@
     if (replay) { openSelect(); return; }
     play(save.stage, false, false);
   }
-  function update(fn) { save = fn(save || Save.blank()); save.chapter = save.stage > 36 ? 6 : save.stage > 28 ? 5 : save.stage > 19 ? 4 : save.stage > 13 ? 3 : save.stage > 8 ? 2 : 1; Save.write(save); }
+  function update(fn) { save = fn(save || Save.blank()); save.chapter = save.stage > 44 ? 7 : save.stage > 36 ? 6 : save.stage > 28 ? 5 : save.stage > 19 ? 4 : save.stage > 13 ? 3 : save.stage > 8 ? 2 : 1; Save.write(save); }
 
   // One button per chapter plays it from start to finish. "Stages" opens that chapter's stages, to play just one.
   function buildSelect(openChapter) {
@@ -169,7 +169,7 @@
   };
   // Finishing Chapter One moves the family on to Chapter Two. Replays never move progress backwards.
   Adventure.hooks.onFinish = id => {
-    if (!replay && save.stage === id) update(v => Object.assign(v, id === 8 ? { stage: 9, checkpoint: 0 } : id === 13 ? { stage: 14, checkpoint: 0 } : id === 19 ? { stage: 20, checkpoint: 0 } : id === 28 ? { stage: 29, checkpoint: 0 } : id === 36 ? { stage: 37, checkpoint: 0 } : { checkpoint: 1 }));
+    if (!replay && save.stage === id) update(v => Object.assign(v, id === 8 ? { stage: 9, checkpoint: 0 } : id === 13 ? { stage: 14, checkpoint: 0 } : id === 19 ? { stage: 20, checkpoint: 0 } : id === 28 ? { stage: 29, checkpoint: 0 } : id === 36 ? { stage: 37, checkpoint: 0 } : id === 44 ? { stage: 45, checkpoint: 0 } : { checkpoint: 1 }));
     toMenu();
   };
   Adventure.hooks.onExit = () => { if (replay) openSelect(); else toMenu(); };
@@ -181,6 +181,7 @@
     if (save && save.stage === 19 && save.checkpoint === 1) update(v => Object.assign(v, { stage: 20, checkpoint: 0 }));   // finished Chapter Three before Chapter Four existed
     if (save && save.stage === 28 && save.checkpoint === 1) update(v => Object.assign(v, { stage: 29, checkpoint: 0 }));   // finished Chapter Four before Chapter Five existed
     if (save && save.stage === 36 && save.checkpoint === 1) update(v => Object.assign(v, { stage: 37, checkpoint: 0 }));   // finished Chapter Five before Chapter Six existed
+    if (save && save.stage === 44 && save.checkpoint === 1) update(v => Object.assign(v, { stage: 45, checkpoint: 0 }));   // finished Chapter Six before Chapter Seven existed
     const st = Stages.byId(save && save.stage) && Stages.byId(save.stage).ready ? save.stage : Stages.firstPlayable().id;
     play(st, !!(save && save.checkpoint), false);
   };

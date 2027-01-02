@@ -6,6 +6,7 @@ require('../src/chapter3.js');   // and Chapter Three's
 require('../src/chapter4.js');   // and Chapter Four's
 require('../src/chapter5.js');   // and Chapter Five's
 require('../src/chapter6.js');   // and Chapter Six's
+require('../src/chapter7.js');   // and Chapter Seven's
 const Stages = require('../src/stages.js');
 const Save = require('../src/save.js');
 
@@ -159,7 +160,7 @@ function reach(r, who) {
   const open = (c, row) => {
     if (c < 0 || row < 0 || c >= COLS || row >= ROWS) return false;
     const ch = r.grid[row][c];
-    const covered = e => (e.t === 'build' || e.t === 'freeze' || e.t === 'pillar' || e.t === 'bridge') && e.tiles.some(([a, b]) => a === c && b === row);
+    const covered = e => (e.t === 'build' || e.t === 'freeze' || e.t === 'pillar' || e.t === 'bridge' || e.t === 'cap') && e.tiles.some(([a, b]) => a === c && b === row);
     if (ch === 'V') return r.ents.some(covered);
     if (ch === 'g') return who === 'son';
     if (ch === 'W') return r.ents.some(covered);
@@ -248,5 +249,5 @@ test('every hidden room can be found, holds a treasure and has an open way back'
     assert.ok(to.ents.some(e => e.t === 'pickup' && Chapter1.COLLECTIBLES[e.id]), to.id + ' has a collectible');
     assert.ok(to.ents.some(e => e.t === 'exit' && e.to === 'back' && !e.need), to.id + ' the way back is never locked');
   }
-  assert.equal(n, 7);
+  assert.equal(n, 8);
 });

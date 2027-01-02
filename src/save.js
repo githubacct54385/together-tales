@@ -3,9 +3,9 @@ const Save = (() => {
   const KEY = 'villageGame.save';
   const VERSION = 5;            // 2 added the finished side quests, 3 the coins and shop, 4 the treasure chests, 5 Chapter Four's golden scarabs. Older files still load.
   const MAX_BYTES = 100 * 1024;
-  const TOOLS = ['net', 'shovel', 'hook', 'sword', 'lantern', 'hammer', 'boots', 'launcher', 'mirror', 'jetpack', 'lasso', 'glider', 'bellows'];
+  const TOOLS = ['net', 'shovel', 'hook', 'sword', 'lantern', 'hammer', 'boots', 'launcher', 'mirror', 'jetpack', 'lasso', 'glider', 'bellows', 'jar', 'shell'];
   const VILLAGERS = ['fishmonger', 'baker', 'goat', 'flint', 'mitten', 'frosty', 'pim', 'moss', 'mews'];
-  const COLLECTIBLES = ['sock', 'duck', 'potato-rock', 'fishing-hat', 'rolling-pin', 'golden-fish', 'glow-crystal', 'old-compass', 'village-medal', 'slime-crown', 'bottle-message', 'wind-up-frog', 'singing-shell', 'warm-pebble', 'ember-marshmallow', 'stone-spoon', 'snow-globe', 'lonely-mitten', 'tiny-sled', 'cat-whistle', 'tiny-pyramid', 'space-cheese', 'rainbow-kite'];
+  const COLLECTIBLES = ['sock', 'duck', 'potato-rock', 'fishing-hat', 'rolling-pin', 'golden-fish', 'glow-crystal', 'old-compass', 'village-medal', 'slime-crown', 'bottle-message', 'wind-up-frog', 'singing-shell', 'warm-pebble', 'ember-marshmallow', 'stone-spoon', 'snow-globe', 'lonely-mitten', 'tiny-sled', 'cat-whistle', 'tiny-pyramid', 'space-cheese', 'rainbow-kite', 'singing-geode'];
   const QUESTS = ['lost-things', 'pims-face', 'mews-bells'];
   const FIELDS_V1 = ['chapter', 'stage', 'tools', 'helped', 'collectibles', 'checkpoint', 'best'];
   const FIELDS_V2 = FIELDS_V1.concat(['quests']);
@@ -52,8 +52,8 @@ const Save = (() => {
     if (!data || typeof data !== 'object' || Array.isArray(data)) return { ok: false, error: 'Save data is not an object.' };
     const keys = Object.keys(data);
     if (keys.length !== FIELDS.length || !FIELDS.every(k => keys.includes(k))) return { ok: false, error: 'Save has unexpected fields.' };
-    if (!isInt(data.chapter, 1, 6)) return { ok: false, error: 'Unknown chapter.' };
-    if (!isInt(data.stage, 1, 44)) return { ok: false, error: 'Unknown stage.' };
+    if (!isInt(data.chapter, 1, 7)) return { ok: false, error: 'Unknown chapter.' };
+    if (!isInt(data.stage, 1, 52)) return { ok: false, error: 'Unknown stage.' };
     if (!isList(data.tools, TOOLS)) return { ok: false, error: 'Bad tool list.' };
     if (!isList(data.helped, VILLAGERS)) return { ok: false, error: 'Bad villager list.' };
     if (!isList(data.collectibles, COLLECTIBLES)) return { ok: false, error: 'Bad collectibles list.' };

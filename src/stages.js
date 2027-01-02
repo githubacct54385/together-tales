@@ -11,6 +11,7 @@ const Stages = (() => {
   // Chapter Six: everything so far, plus the glider and bellows once they are found.
   const air = (id, name, extra, more) => Object.assign({ id, name, ready: true, grants: four(['mirror', 'jetpack', 'lasso'].concat(extra || [])) }, more);
   const GEAR = ['glider', 'bellows'];
+  const cave = (id, name, extra) => ({ id, name, ready: true, grants: four(['mirror'].concat(extra === undefined ? ['jar', 'shell'] : extra)) });
   const LIST = [
     { id: 1, name: "Fishmonger's Bridge", ready: true, hasCheckpoint: true, grants: { tools: [], helped: [] } },
     { id: 2, name: 'Net Fishing', ready: true, grants: { tools: ['net'], helped: ['fishmonger'] } },
@@ -39,6 +40,8 @@ const Stages = (() => {
     space(35, "The Owl's Hideout", ['jetpack', 'lasso']), space(36, "The Owl's Big Rocket", ['jetpack', 'lasso']),
     air(37, 'The Storm Returns'), air(38, 'Up, Up, Up'), air(39, 'The First Island'), air(40, 'Weather Vane Gardens', GEAR), air(41, 'Cloud Ferry', GEAR),
     air(42, 'The Long Glide', GEAR, { sled: 'glide', hasCheckpoint: true }), air(43, 'The Empty Nest', GEAR), air(44, 'Eye of the Storm', GEAR),
+    cave(45, 'The Cave Mouth', []), cave(46, 'Mushroom Grotto', []), cave(47, 'Dripping Falls', ['jar']), cave(48, 'Crystal Echo Hall'),
+    cave(49, 'The Underground River'), cave(50, 'Mine Cart Rails'), cave(51, 'The Sleeping Guardian'), cave(52, 'The Glowing Water Escape'),
   ];
   const byId = id => LIST.find(s => s.id === id) || null;
   // The first stage that can be played, for New Game.
@@ -50,6 +53,7 @@ const Stages = (() => {
     { n: 4, name: "The Pharaoh's Mystery", first: 20, last: 28 },
     { n: 5, name: 'The Cheesy Moon', first: 29, last: 36 },
     { n: 6, name: 'The Cranky Storm Condor', first: 37, last: 44 },
+    { n: 7, name: 'The Glowing Cave', first: 45, last: 52 },
   ];
   // The chapters a family can replay. "end" is the last stage a replay plays: the chapter's last one,
   // or, in a chapter the story has not finished, the last stage the family got through.
