@@ -630,7 +630,7 @@ const Adventure = (() => {
     if (bo.state === 'telegraph') {
       bo.tt--; bo.jump = bo.kind === 'ember' || bo.kind === 'owl' ? 0 : bo.tt < 14 ? Math.max(0, bo.tt) * 1.2 : Math.min(14, (170 - bo.tt) * 0.5);
       if (bo.tt <= 0) {                                                  // slam! anyone inside the circle is bounced away
-        Sound.play('slam'); shake = 16; bo.jump = 0; bo.state = 'recover'; bo.rec = 70;
+        Sound.play('slam'); shake = 16; bo.jump = 0; bo.state = 'recover'; bo.rec = 70; bo.guard = false;
         const marks = [[bo.tx, bo.ty]].concat(bo.second ? [bo.second] : []);
         for (const [mx, my] of marks) burst(mx, my, bo.kind === 'ember' ? '#ffb020' : '#fffbe0', 24);
         for (const p of players) for (const [mx, my] of marks) if (!p.zip && !p.fly && Math.hypot(p.x - mx, (p.y - 3) - my) < 26) {
@@ -658,7 +658,7 @@ const Adventure = (() => {
       const tgt = players[bo.n++ % 2];
       Sound.play('warn'); bo.state = 'telegraph'; bo.tt = 170; bo.tx = tgt.x; bo.ty = tgt.y - 3;
       const other = otherPlayer(tgt);
-      bo.second = (bo.kind === 'ember' || bo.kind === 'owl') && bo.hp === 1 ? [other.x, other.y - 3] : null;   // on his last hit he throws two fireballs
+      bo.second = (bo.kind === 'ember' && bo.hp === 1) || (bo.kind === 'owl' && bo.hp <= 3) ? [other.x, other.y - 3] : null;   // near the end they throw two at once
       if (!s.flags.bossWarn) { s.flags.bossWarn = true; say('Look out! A red circle! Step out of it before it lands.', 260); }
     }
   }
@@ -1390,7 +1390,7 @@ const Adventure = (() => {
         scene.strokeStyle = '#e8ffff'; scene.lineWidth = 2; scene.beginPath(); scene.arc(x, y, DOME, 0, 6.3); scene.stroke();
         for (let i = 0; i < 8; i++) sphere(scene, x + Math.cos(i * 0.785) * DOME, y + Math.sin(i * 0.785) * DOME, 3, 4, ICE);
       } });
-      items.push({ y: bo.y, draw: () => (bo.kind === 'ember' ? emberArt : bo.kind === 'crab' ? crabArt : bo.kind === 'pharaoh' ? pharaohArt : bo.kind === 'owl' ? Space.owlArt : kingArt)(scene, Math.round(bo.x), Math.round(bo.y), f, stunned, bo.jump, bo.flash > 0 && bo.flash % 4 < 2) });
+      items.push({ y: bo.y, draw: () => (bo.kind === 'ember' ? emberArt : bo.kind === 'crab' ? crabArt : bo.kind === 'pharaoh' ? pharaohArt : bo.kind === 'owl' ? Space.owlArt : kingArt)(scene, Math.round(bo.x), Math.round(bo.y), f, stunned, bo.jump, bo.flash > 0 && bo.flash % 4 < 2, bo.guard) });
     }
     puzzles.draw(scene, items, f);
     space.draw(scene, items, f);
@@ -1462,7 +1462,7 @@ const Adventure = (() => {
     scene.font = UI_FONT(7, true);
 
     // small reminders sit on the back wall, which nobody can walk on
-    if (hasTool('hammer')) {                                           // which mood the hammer is in, and the key that changes it
+    if (hasTool('hammer') && !(awake(rt.boss) && rt.boss.kind === 'owl')) {   // which mood the hammer is in, and the key that changes it
       const fire = s.hammer === 'fire', txt = 'HAMMER: ' + (fire ? 'FIRE' : 'ICE') + ' (' + dadP.modeName + ')';
       const w = scene.measureText(txt).width + 18;
       panel(scene, 3, 3, w, 12, fire ? '#e8701a' : '#5cc8ee');
@@ -1474,7 +1474,7 @@ const Adventure = (() => {
     panel(scene, px, 2, pw, 13); coinArt(scene, px + 7, 8.5, 0); label(scene, purse, px + 13, 11, '#ffe36e', 'left');
     if (s.keys > 0) { panel(scene, 270, 2, 47, 13); keyArt(scene, 281, 8.5); label(scene, 'x ' + s.keys, 297, 11, '#fffbe0', 'left'); }
     if (awake(rt.boss)) {
-      const bo = rt.boss, w = Math.max(scene.measureText(bo.name).width + bo.max * 10 + 16, 70), x = 160 - w / 2;
+      const bo = rt.boss, w = Math.max(scene.measureText(bo.name).width + bo.max * 10 + 16, 70), x = Math.min(160 - w / 2, 206 - w);   // stop short of the fuel gauge
       panel(scene, x, 2, w, 13, bo.state === 'stun' ? '#ffe36e' : '#e0605c');
       label(scene, bo.name, x + 6, 11, bo.state === 'stun' ? '#ffe36e' : '#ffb0a8', 'left');
       for (let i = 0; i < bo.max; i++) heart(x + w - 8 - (bo.max - 1 - i) * 10, 8.3, i < bo.hp);
@@ -1576,7 +1576,7 @@ const Adventure = (() => {
     stop() { running = false; },
     _debug: {
       step(n) { for (let i = 0; i < n; i++) update(); render(); },
-      state: () => ({ stage: stageId, room: room.id, mode, flags: Object.assign({}, s.flags), gateOpen: Object.assign({}, s.gateOpen), hammer: s.hammer, water: s.water, ammo: s.ammo, hands: Object.assign({}, s.hands), inv: JSON.parse(JSON.stringify(s.inv)), planks: s.planks, carry: s.carry, dad: [dadP.x, dadP.y], son: [sonP.x, sonP.y], rock: rt.rock && [rt.rock.x, rt.rock.y], toast, coins: rt.coins.map(q => [q.x, q.y]), enemies: rt.enemies.map(e => ({ id: e.id, state: e.state, x: e.x, y: e.y })), zip: players.map(p => !!p.zip), paused, menu: PauseMenu.state(), keys: s.keys, blocks: rt.blocks.map(b => [b.x, b.y]), grab: players.map(p => !!p.grab), boss: rt.boss && { dome: !!rt.boss.dome, state: rt.boss.state, hp: rt.boss.hp, x: rt.boss.x, y: rt.boss.y, stunT: rt.boss.stunT, tt: rt.boss.tt }, sw: players.map(p => !!p.sw), fly: sonP.fly, fuel: sonP.fuel, cargo: Object.assign({}, s.cargo) }),
+      state: () => ({ stage: stageId, room: room.id, mode, flags: Object.assign({}, s.flags), gateOpen: Object.assign({}, s.gateOpen), hammer: s.hammer, water: s.water, ammo: s.ammo, hands: Object.assign({}, s.hands), inv: JSON.parse(JSON.stringify(s.inv)), planks: s.planks, carry: s.carry, dad: [dadP.x, dadP.y], son: [sonP.x, sonP.y], rock: rt.rock && [rt.rock.x, rt.rock.y], toast, coins: rt.coins.map(q => [q.x, q.y]), enemies: rt.enemies.map(e => ({ id: e.id, state: e.state, x: e.x, y: e.y })), zip: players.map(p => !!p.zip), paused, menu: PauseMenu.state(), keys: s.keys, blocks: rt.blocks.map(b => [b.x, b.y]), grab: players.map(p => !!p.grab), boss: rt.boss && { guard: !!rt.boss.guard, second: !!rt.boss.second, speed: rt.boss.speed, dome: !!rt.boss.dome, state: rt.boss.state, hp: rt.boss.hp, x: rt.boss.x, y: rt.boss.y, stunT: rt.boss.stunT, tt: rt.boss.tt }, sw: players.map(p => !!p.sw), fly: sonP.fly, fuel: sonP.fuel, cargo: Object.assign({}, s.cargo) }),
       room(id) { enterRoom(stage.rooms[id], true); },
       blocked: (who, x, y) => solidsAt({ x: x - 4, y: y - 6, w: 8, h: 6 }, who),
       killEnemies() { for (const e of rt.enemies) e.state = 'dead'; },

@@ -79,7 +79,7 @@ test('boss routes are open straight lines, with a warning that lasts over two se
     bosses++;
     assert.equal(e.a[1], e.b[1], r.id + ' boss walks along one row');
     for (let c = e.a[0]; c <= e.b[0]; c++) assert.ok(!'TWC#g'.includes(r.grid[e.a[1]][c]), r.id + ' boss path ' + c);
-    assert.ok(e.hp >= 1 && e.hp <= 4 && e.speed <= 0.6);
+    assert.ok(e.hp >= 1 && e.hp <= (e.kind === 'owl' ? 9 : 4) && e.speed <= 0.6);   // the owl fight was asked to be 3 times longer
     assert.ok(r.ents.some(x => x.t === 'exit' && x.need), r.id + ' the way on stays closed until the boss is beaten');
   }
   assert.ok(bosses >= 2);

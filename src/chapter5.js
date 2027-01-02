@@ -174,13 +174,13 @@
   // ---------------------------------------------------------------- Stage 36: the Owl's Big Rocket
   const boss = moon('OB', "The Owl's Big Rocket", () => {}, [
     pot(2, 8), pot(17, 8),
-    { t: 'boss', id: 'owlFight', kind: 'owl', name: 'Space Owl', a: [7, 4], b: [13, 4], hp: 3, speed: 0.35, flag: 'owlDown' },
+    { t: 'boss', id: 'owlFight', kind: 'owl', name: 'Space Owl', a: [7, 4], b: [13, 4], hp: 9, speed: 0.35, flag: 'owlDown' },
     exit('finish', s => s.flags.owlDown, 'Not until the owl gives the cheese back!'),
   ], {
     start: start(3, 7, 3, 8),
     goal: s => s.flags.owlDown ? 'Goal: both walk to the right edge to fly home' : 'Son flies up to flip the eye patch, then Dad lassos!',
     intro: 'The Space Owl! Son: fly up to the window and flip his patch over his good eye.',
-    hint: 'Hint: step out of red circles. Flip the patch, then Dad presses ACTION.',
+    hint: 'Hint: dodge the red circles. When the bubble pops, flip the patch, then Dad presses ACTION.',
   });
 
   Object.assign(C.stages, {

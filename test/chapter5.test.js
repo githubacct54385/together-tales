@@ -195,22 +195,31 @@ test("stage 35: into the owl's hideout with old tools and new", () => {
   assert.equal(g.d.state().mode, 'complete');
 });
 
-test('stage 36: flip the patch from the air, lasso the rocket, three times, and fly home', () => {
+test('stage 36: flip the patch from the air, lasso the rocket, nine times, and fly home', () => {
   const g = game(36);
   const boss = () => g.d.state().boss;
+  const waitFor = (what, ok) => { for (let i = 0; i < 600 && !ok(); i++) run(g, 1); assert.ok(ok(), what); };
+  const flyUp = () => { g.go('son', 2, 8); run(g, 2); g.d.put('son', boss().x, boss().y + 12); g.d.step(1); takeOff(g); g.d.step(2); };
   g.cant('dad', 19, 0);
-  for (let hit = 0; hit < 3; hit++) {
-    g.go('son', 2, 8); run(g, 2);
+  assert.equal(boss().hp, 9);
+  for (let hit = 0; hit < 9; hit++) {
     g.d.put('dad', boss().x, boss().y + 40); g.d.step(1);
-    if (!hit) { g.d.key(DAD); assert.equal(boss().hp, 3, 'too steady until the patch is flipped'); }
-    g.d.put('son', boss().x, boss().y + 12); g.d.step(1);
-    takeOff(g); g.d.step(2);
+    if (!hit) { g.d.key(DAD); assert.equal(boss().hp, 9, 'too steady until the patch is flipped'); }
+    flyUp();
     assert.equal(boss().state, 'stun', 'flipped');
     stop(g); run(g, 30);
     g.d.put('dad', boss().x, boss().y + 40); g.d.key(DAD); g.d.step(2);
-    assert.equal(boss().hp, 2 - hit);
-    run(g, 100);
+    assert.equal(boss().hp, 8 - hit);
+    if (hit === 8) break;
+    assert.ok(boss().guard, 'in his bubble');
+    run(g, 40); flyUp();
+    assert.notEqual(boss().state, 'stun', 'cannot flip him again before his rockets land');
+    stop(g);
+    waitFor('he fires', () => boss().state === 'telegraph');
+    assert.equal(boss().second, boss().hp <= 3, 'two rockets for the last three hearts');
+    waitFor('the bubble pops', () => !boss().guard);
   }
+  assert.equal(boss().speed, 0.85);
   g.flag('owlDown');
   g.both(18, 5, 6);
   assert.equal(g.d.state().mode, 'finish');

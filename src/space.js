@@ -5,7 +5,8 @@
 //   cblock   floating cheese: the son flies into it, then Dad lassos it into a bridge
 //   swing    a swinging lift that is only still (and safe to land on) while Dad holds it with the lasso
 //   flip     a star switch the son presses by reaching it
-//   owl      the boss: flip his eye patch from the air, then lasso his rocket
+//   owl      the boss: flip his eye patch from the air, then lasso his rocket. After a hit he hides in a
+//            bubble until his next rockets land, and he gets angrier as his hearts run out
 // Nothing here can be spoiled for good: an empty jetpack floats the son back to where he took off.
 const Space = (() => {
   const T = 16, OY = 2;
@@ -59,7 +60,7 @@ const Space = (() => {
     ctx.fillStyle = 'rgba(255,255,255,0.7)'; ctx.fillRect(x - 6, y - 23, 3, 1.2);
   }
   // The owl in his big rocket. Stunned = the patch is over his good eye and the rocket wobbles.
-  function owlArt(ctx, x, y, t, stunned, jump, flash) {
+  function owlArt(ctx, x, y, t, stunned, jump, flash, guard) {
     const wob = stunned ? Math.sin(t / 3) * 2 : Math.sin(t / 22);
     const bx = x + (stunned ? wob : 0), by = y - 8 + (stunned ? 0 : wob);
     shadow(ctx, x, y + 2, 34);
@@ -74,6 +75,10 @@ const Space = (() => {
     const eye = stunned ? 1 : -1;                                                 // the patch: on one eye, or flipped onto the good one
     ctx.strokeStyle = '#111111'; ctx.lineWidth = 0.9; ctx.beginPath(); ctx.moveTo(bx - 7.5, by - 23); ctx.lineTo(bx + 7.5, by - 23 + eye); ctx.stroke();
     oval(ctx, bx + eye * 3, by - 19, 3.2, 3.2, '#111111');
+    if (guard) {                                                                  // his bubble: dodge his rockets first
+      ctx.fillStyle = 'rgba(150,215,255,0.16)'; ctx.strokeStyle = 'rgba(190,230,255,0.85)'; ctx.lineWidth = 1;
+      ctx.beginPath(); ctx.arc(bx, by - 20, 27 + Math.sin(t / 8), 0, 6.3); ctx.fill(); ctx.stroke();
+    }
     if (stunned) for (let i = 0; i < 3; i++) star(ctx, bx + Math.cos(t / 12 + i * 2.1) * 16, by - 44 + Math.sin(t / 12 + i * 2.1) * 4, 3, '#ffe36e');
   }
   // A little rocket on its way to a red circle.
@@ -152,7 +157,7 @@ const Space = (() => {
         if (bo.state !== 'stun') { E.say('His rocket is too steady! Son: fly up and flip his eye patch first.', 200); return true; }
         if (bo.hitCd > 0) return true;
         throwRope(bo.x, bo.y - 20); E.hurtBoss(bo);
-        if (bo.state !== 'dead') { bo.state = 'walk'; bo.cd = 220; }
+        if (bo.state !== 'dead') anger(bo);
         return true;
       }
       for (const e of ents('cblock')) {
@@ -175,6 +180,13 @@ const Space = (() => {
         }
       }
       return false;
+    }
+
+    // A hit owl pops into a bubble and fires straight away. He is faster for every three hearts he has lost.
+    function anger(bo) {
+      bo.state = 'walk'; bo.cd = 45; bo.guard = true;
+      if (bo.hp === 6) { bo.speed = 0.6; E.say('Six hearts left! The owl is cross. He flies faster now!', 220); }
+      if (bo.hp === 3) { bo.speed = 0.85; E.say('Three hearts left! Now he throws TWO rockets at once!', 220); }
     }
 
     function update() {
@@ -231,6 +243,7 @@ const Space = (() => {
       // the owl: fly up to his window to flip the patch
       const bo = r.boss;
       if (bo && bo.kind === 'owl' && bo.state !== 'dead' && bo.state !== 'stun' && !(bo.hitCd > 0) && son.fly && Math.abs(son.x - bo.x) < 20 && Math.abs(son.y - bo.y + 8) < 30) {
+        if (bo.guard) { if (f - bo.clangAt > 120) { bo.clangAt = f; Sound.play('clang'); E.say('Boing! He is in a bubble. Wait for his rockets to land, then flip!', 180); } return; }
         bo.state = 'stun'; bo.stunT = 420; bo.flash = 10; Sound.play('bonk'); E.burst(bo.x, bo.y - 26, '#fffbe0', 18);
         E.say('FLIP! He can\'t see a thing! Dad, lasso the rocket now!', 260);
       }
