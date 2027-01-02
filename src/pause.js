@@ -116,7 +116,7 @@ const PauseMenu = (() => {
     } else if (page === 'inventory') {
       title('Inventory');
       ctx.font = UI_FONT(7.5);
-      const have = ['sword', 'stick'].concat(['net', 'shovel', 'lantern', 'hook', 'hammer', 'boots', 'launcher', 'mirror', 'jetpack', 'lasso'].filter(t => (info.tools || []).includes(t)));
+      const have = ['sword', 'stick'].concat(['net', 'shovel', 'lantern', 'hook', 'hammer', 'boots', 'launcher', 'mirror', 'jetpack', 'lasso', 'glider', 'bellows'].filter(t => (info.tools || []).includes(t)));
       panel(ctx, 16, 31, 288, 132);
       const gap = Math.min(12, 118 / Math.max(1, have.length));
       have.forEach((t, i) => { oval(ctx, 27, 39.4 + i * gap, 2, 2, '#ffe36e'); text(TOOLS[t], 34, 42 + i * gap, '#fffbe0', 'left'); });

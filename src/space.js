@@ -29,6 +29,7 @@ const Space = (() => {
   function wingArt(ctx, x, y, side) { poly(ctx, [[x, y - 9], [x + side * 9, y + 6], [x, y + 5]], '#2b1d14'); poly(ctx, [[x, y - 7], [x + side * 7, y + 5], [x, y + 4]], '#ffd23e'); }
   // One rocket piece, centred on x, y.
   function partArt(ctx, kind, x, y) {
+    if (typeof Sky !== 'undefined' && Sky.cargoArt(ctx, kind, x, y)) return;
     if (kind === 'nose') { poly(ctx, [[x - 7, y + 5], [x, y - 8], [x + 7, y + 5]], '#2b1d14'); poly(ctx, [[x - 5.6, y + 4], [x, y - 6.4], [x + 5.6, y + 4]], '#ffb020'); }
     else if (kind === 'engine') { rect(ctx, x - 7, y - 6, 14, 9, METAL); poly(ctx, [[x - 6, y + 2], [x + 6, y + 2], [x + 8, y + 7], [x - 8, y + 7]], '#66708a'); }
     else if (kind === 'wingL') wingArt(ctx, x + 4, y, -1);
@@ -205,9 +206,9 @@ const Space = (() => {
       } else if (son.fly) {
         son.fuel--;
         if (f % 4 === 0) E.burst(son.x - 3, son.y - 8, '#ffd23e', 1);
-        if (son.fuel <= 0) land('Out of cheese! Walk to a cheese pot to fill up.');
+        if (son.fuel <= 0) land(son.gliding ? 'The wind ran out! Start again from the swirl.' : 'Out of cheese! Walk to a cheese pot to fill up.');
         else if (!holding(son)) land();
-      } else if (tileAt(son) === 'C' && !son.zip) float();                  // the lift was let go from under him
+      } else if (tileAt(son) === 'C' && !son.zip && !son.ride) float();                  // the lift was let go from under him
       else if ('.,b'.includes(tileAt(son)) && !E.blocked('son', son.x, son.y) && !son.zip && !(son.kb && son.kb.t > 0)) son.ground = [son.x, son.y];
       for (const e of ents('pot')) if (son.fuel < FUEL && Math.hypot(son.x - cx(e.col), son.y - 3 - cy(e.row)) < 14 && E.hasTool('jetpack')) {
         son.fuel = FUEL; Sound.play('item'); E.burst(cx(e.col), cy(e.row) - 6, '#ffd23e', 12);
@@ -230,7 +231,7 @@ const Space = (() => {
         if (s().cargo[p.who]) continue;
         for (const e of ents('part')) if (!flag('got_' + e.id) && (!e.hidden || flag(e.hidden)) && Math.hypot(p.x - cx(e.col), p.y - 3 - cy(e.row)) < 11) {
           if (e.who !== p.who) { if (f % 90 === 0) E.say(e.who === 'dad' ? 'Too heavy! That one is for Dad.' : 'Too fiddly for big hands! That one is for Son.', 120); continue; }
-          s().flags['got_' + e.id] = true; s().cargo[p.who] = { id: e.id, part: e.part }; Sound.play('item'); E.say(p.name + ' picked up ' + e.name + '. Take it to the rocket!', 200); break;
+          s().flags['got_' + e.id] = true; s().cargo[p.who] = { id: e.id, part: e.part }; Sound.play('item'); E.say(p.name + ' picked up ' + e.name + '. Take it to the ' + (e.goal || 'rocket') + '!', 200); break;
         }
       }
       for (const e of ents('rocket')) for (const p of [dad, son]) {
@@ -289,7 +290,12 @@ const Space = (() => {
         shadow(ctx, x, y + (k === 0 ? 14 : 8), 14); cheeseArt(ctx, x, y, 15, 12);
         if (f % 40 < 26) star(ctx, x + 9, y - 8, 3, '#fffbe0');
       } });
-      for (const e of ents('rocket')) items.push({ y: OY + (e.row + 3) * T - 4, draw: () => rocketArt(ctx, cx(e.col) + 8, OY + (e.row + 3) * T - 4, k => e.built || flag('in_' + k), f) });
+      for (const e of ents('rocket')) items.push({ y: OY + (e.row + 3) * T - 4, draw: () => {
+        const x = cx(e.col) + 8, y = OY + (e.row + 3) * T - 4, have = k => e.built || flag('in_' + k);
+        if (e.look === 'balloon') Sky.balloonArt(ctx, x, y, have, f);
+        else if (e.look === 'nest') Sky.nestArt(ctx, x, y, have('egg'), f);
+        else rocketArt(ctx, x, y, have, f);
+      } });
       for (const e of ents('part')) if (!flag('got_' + e.id) && (!e.hidden || flag(e.hidden))) items.push({ y: cy(e.row) + 4, draw: () => {
         const x = cx(e.col), y = cy(e.row) + Math.sin(f / 14 + e.col) * 1.2; shadow(ctx, x, y + 8, 12); partArt(ctx, e.part, x, y);
         if (f % 50 < 30) star(ctx, x + 7, y - 8, 2.4, '#fffbe0');

@@ -187,12 +187,14 @@ const SUITS = {
   },
 };
 const RAINBOW = ['#e0484a', '#ff9a2a', '#ffe36e', '#4fbf5a', '#3a8fd0', '#9a6ad8'];
+const mix2 = (a, b) => [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
 function capeArt(ctx, kind, x, neck, w, h, side, back, t) {
   const flap = Math.sin(t / 9) * 0.8, lean = side ? -side * 4 : 0, top = neck + 1, bottom = neck + h + 3;
   const l = x - w / 2 - (back ? 0.5 : 2.5), r = x + w / 2 + (back ? 0.5 : 2.5);
   const shape = [[x - w / 2 + 1, top], [x + w / 2 - 1, top], [r + lean + flap, bottom], [l + lean + flap, bottom]];
   poly(ctx, shape.map(([px, py], i) => [px + (i === 0 || i === 3 ? -0.7 : 0.7), py + (i > 1 ? 0.7 : -0.5)]), OUT);
   if (kind === 'redcape') { poly(ctx, shape, '#d8343c'); return; }
+  if (kind === 'cloudcape') { poly(ctx, shape, '#dbeaff'); for (const [px, py] of [shape[2], shape[3], mix2(shape[2], shape[3])]) oval(ctx, px, py - 1, 2.4, 2, '#ffffff'); return; }
   const mix = (a, b, k) => [a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k];
   RAINBOW.forEach((c, i) => poly(ctx, [mix(shape[0], shape[1], i / 6), mix(shape[0], shape[1], (i + 1) / 6), mix(shape[3], shape[2], (i + 1) / 6), mix(shape[3], shape[2], i / 6)], c));
 }
@@ -210,6 +212,10 @@ function hatArt(ctx, kind, x, y, r, t) {   // y = the top of the head
     for (const d of [-1.6, 0, 1.6]) oval(ctx, x + d, y - 4.6 - (d ? 0 : 0.6), 1.2, 1.4, '#e0484a');
     for (const d of [-1.8, 1.8]) oval(ctx, x + d, y - 1.6, 0.6, 0.8, OUT);
     poly(ctx, [[x - 1.8, y], [x + 1.8, y], [x, y + 2.4]], '#ff9a2a');
+  } else if (kind === 'condorhat') {
+    sphere(ctx, x, y - 0.6, r - 0.4, 3.2, ['#6a6e90', '#30324e', '#14142a', OUT]);
+    for (const d of [-1, 1]) poly(ctx, [[x + d * 2, y - 1], [x + d * 10, y - 3.6], [x + d * 8.6, y + 0.6]], '#30324e');
+    sphere(ctx, x, y - 4.4, 2.6, 2.6, ['#ffc0b0', '#f08a7a', '#b8544a', OUT]); for (const d of [-1, 1]) oval(ctx, x + d, y - 4.8, 0.6, 0.6, OUT); poly(ctx, [[x - 1, y - 3.6], [x + 1, y - 3.6], [x, y - 1.6]], '#f4ead0');
   } else if (kind === 'crown') {
     const pts = [[x - 4.6, y + 0.8], [x - 4.6, y - 5], [x - 2.2, y - 2], [x, y - 6], [x + 2.2, y - 2], [x + 4.6, y - 5], [x + 4.6, y + 0.8]];
     poly(ctx, pts.map(([px, py]) => [px + (px - x) * 0.14, py + (py < y - 1 ? -0.8 : 0.7)]), OUT); poly(ctx, pts, '#f0c53c');

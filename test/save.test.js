@@ -64,7 +64,7 @@ test('wrong types are refused', () => {
 });
 
 test('values out of range are refused', () => {
-  for (const c of [{ chapter: 0 }, { chapter: 6 }, { stage: 0 }, { stage: 37 }, { checkpoint: 2 }, { checkpoint: -1 }, { best: -1 }, { best: 10000 }, { best: Number.MAX_SAFE_INTEGER }]) {
+  for (const c of [{ chapter: 0 }, { chapter: 7 }, { stage: 0 }, { stage: 45 }, { checkpoint: 2 }, { checkpoint: -1 }, { best: -1 }, { best: 10000 }, { best: Number.MAX_SAFE_INTEGER }]) {
     assert.equal(Save.validate({ ...good(), ...c }).ok, false, JSON.stringify(c));
   }
 });
@@ -156,6 +156,6 @@ test('Chapter Three progress exports and imports', () => {
   const r = Save.parseFile(Save.exportText(d));
   assert.equal(r.ok, true, r.error);
   assert.deepEqual(r.data, d);
-  assert.equal(Save.validate({ ...d, stage: 37 }).ok, false);
-  assert.equal(Save.validate({ ...d, chapter: 6 }).ok, false);
+  assert.equal(Save.validate({ ...d, stage: 45 }).ok, false);
+  assert.equal(Save.validate({ ...d, chapter: 7 }).ok, false);
 });

@@ -1,4 +1,4 @@
-// The list of stages: 1 to 8 are Chapter One, 9 to 13 are Chapter Two, 14 to 19 are Chapter Three, 20 to 28 are Chapter Four, 29 to 36 are Chapter Five. Only stages marked ready can be played so far .
+// The list of stages: 1 to 8 are Chapter One, 9 to 13 are Chapter Two, 14 to 19 are Chapter Three, 20 to 28 are Chapter Four, 29 to 36 are Chapter Five, 37 to 44 are Chapter Six. Only stages marked ready can be played so far .
 // "grants" is what the family would normally have by the time they reach that stage.
 // The test menu (?test) uses it so a stage can be tried on its own.
 const Stages = (() => {
@@ -8,6 +8,9 @@ const Stages = (() => {
   const four = extra => three(['launcher'].concat(extra));
   const desert = (id, name, extra) => ({ id, name, ready: true, grants: four(extra === undefined ? ['mirror'] : extra) });
   const space = (id, name, extra) => ({ id, name, ready: true, grants: four(['mirror'].concat(extra || [])) });
+  // Chapter Six: everything so far, plus the glider and bellows once they are found.
+  const air = (id, name, extra, more) => Object.assign({ id, name, ready: true, grants: four(['mirror', 'jetpack', 'lasso'].concat(extra || [])) }, more);
+  const GEAR = ['glider', 'bellows'];
   const LIST = [
     { id: 1, name: "Fishmonger's Bridge", ready: true, hasCheckpoint: true, grants: { tools: [], helped: [] } },
     { id: 2, name: 'Net Fishing', ready: true, grants: { tools: ['net'], helped: ['fishmonger'] } },
@@ -34,6 +37,8 @@ const Stages = (() => {
     space(29, "The Mouse's Message"), space(30, 'Build the Rocket'), space(31, 'Stinky Fuel'), space(32, 'Moon Landing'),
     space(33, 'Cheese Bridge', ['jetpack', 'lasso']), space(34, 'Crater Lift', ['jetpack', 'lasso']),
     space(35, "The Owl's Hideout", ['jetpack', 'lasso']), space(36, "The Owl's Big Rocket", ['jetpack', 'lasso']),
+    air(37, 'The Storm Returns'), air(38, 'Up, Up, Up'), air(39, 'The First Island'), air(40, 'Weather Vane Gardens', GEAR), air(41, 'Cloud Ferry', GEAR),
+    air(42, 'The Long Glide', GEAR, { sled: 'glide', hasCheckpoint: true }), air(43, 'The Empty Nest', GEAR), air(44, 'Eye of the Storm', GEAR),
   ];
   const byId = id => LIST.find(s => s.id === id) || null;
   // The first stage that can be played, for New Game.

@@ -4,7 +4,7 @@ const Scenery = (() => {
   const T = 16, OY = 2, COLS = 20, ROWS = 11;
   // A steady "random" number for a spot, so a room always looks the same.
   const noise = (a, b, c) => { let n = (a * 374761393 + b * 668265263 + (c || 0) * 1442695041) | 0; n = Math.imul(n ^ (n >>> 13), 1274126177); return ((n ^ (n >>> 16)) >>> 0) / 4294967296; };
-  const themeOf = (room, g) => ['mountain', 'tundra', 'desert', 'tomb', 'moon'].includes(room.theme) ? room.theme : (room.dark || g[0][0] === '#') ? 'cave' : 'village';
+  const themeOf = (room, g) => ['mountain', 'tundra', 'desert', 'tomb', 'moon', 'sky'].includes(room.theme) ? room.theme : (room.dark || g[0][0] === '#') ? 'cave' : 'village';
   const at = (g, x, y) => (g[y] || [])[x];
 
   const GROUND = {
@@ -12,6 +12,7 @@ const Scenery = (() => {
     mountain: { base: '#a98a70', patch: ['rgba(214,180,140,0.3)', 'rgba(110,70,66,0.24)'], speck: ['#866a58', '#c9ab8c', '#76594c'] },
     tundra: { base: '#dcebf6', patch: ['rgba(255,255,255,0.55)', 'rgba(130,170,212,0.22)'], speck: ['#b4cde4', '#ffffff', '#c2d8ec'] },
     moon: { base: '#9498b4', patch: ['rgba(214,218,240,0.28)', 'rgba(70,74,110,0.24)'], speck: ['#767a98', '#c4c8de', '#6c7090'] },
+    sky: { base: '#9fd8a0', patch: ['rgba(214,250,190,0.4)', 'rgba(90,160,150,0.22)'], speck: ['#7abc8a', '#c8f0b8', '#6aae84'] },
     desert: { base: '#e8c988', patch: ['rgba(255,236,180,0.45)', 'rgba(196,148,82,0.24)'], speck: ['#c9a460', '#f6e2ac', '#d4b070'] },
     tomb: { base: '#8d7452', patch: ['rgba(196,166,112,0.28)', 'rgba(60,40,26,0.24)'], speck: ['#705a3e', '#b0946a', '#66503a'] },
     cave: { base: '#3b3a52', patch: ['rgba(98,100,150,0.2)', 'rgba(20,18,40,0.3)'], speck: ['#2a2940', '#565574', '#23223a'] },
@@ -21,6 +22,7 @@ const Scenery = (() => {
     mountain: ['#c4936f', '#94674f', '#684536', '#2e1c1c'],
     tundra: ['#e8f8ff', '#a0c4e0', '#6a90b8', '#2e486c'],
     moon: ['#c0c4dc', '#8a8eae', '#5c6082', '#262844'],
+    sky: ['#ffffff', '#dbe8ff', '#a8bce0', '#54648a'],
     desert: ['#f0d8a0', '#cfa868', '#9a7440', '#4a3418'],
     tomb: ['#d8b878', '#a8885a', '#6e5636', '#2e2012'],
     cave: ['#77769c', '#54536f', '#38374f', '#181728'],
@@ -61,6 +63,8 @@ const Scenery = (() => {
     } else if (theme === 'tomb') {
       x2.fillStyle = 'rgba(50,32,16,0.2)'; x2.fillRect(x, y, T, 0.7); x2.fillRect(x + ((ty % 2) * 8), y, 0.7, T);
       if (n > 0.93) pebble(x2, dx, dy, 1.6, ['#d8b878', '#6e5636']);
+    } else if (theme === 'sky') {
+      if (n > 0.88) flower(x2, dx, dy, ['#ffffff', '#bfe4ff', '#ffe36e', '#ffb0d0'][(tx + ty) % 4]);
     } else if (theme === 'moon') {
       if (n > 0.9) { const r = 2 + noise(seed, tx + 3, ty) * 3; oval(x2, dx, dy, r, r * 0.6, '#6a6e8e'); oval(x2, dx, dy + 0.7, r * 0.75, r * 0.4, '#8488a6'); }
       else if (n < 0.04) pebble(x2, dx, dy, 1.6, ['#ffe98a', '#d8b840']);
@@ -115,6 +119,17 @@ const Scenery = (() => {
     if (open(tx + 1, ty)) x2.fillRect(x + T - 2, y, 2, T);
     if (open(tx, ty + 1)) { x2.fillStyle = '#7c769a'; x2.fillRect(x, y + T - 2, T, 2); }
     oval(x2, x + 3 + noise(tx, ty, 8) * 10, y + 11, 3, 1.2, 'rgba(110,110,170,0.14)');
+  }
+  // The open sky around a floating island, with the rocky underside of the island above it.
+  function open(x2, g, tx, ty, x, y) {
+    const land = (a, b) => { const c = at(g, a, b); return c !== undefined && c !== 'C' && c !== 'k'; };
+    x2.fillStyle = '#6fb8f0'; x2.fillRect(x, y, T, T);
+    if (noise(tx, ty, 5) > 0.72) { const cx = x + noise(tx, ty, 6) * 12 + 2, cy = y + noise(ty, tx, 7) * 10 + 4; oval(x2, cx, cy, 7, 3, 'rgba(255,255,255,0.55)'); oval(x2, cx + 4, cy - 2, 4, 2.4, 'rgba(255,255,255,0.55)'); }
+    if (land(tx, ty - 1)) { x2.fillStyle = '#8a6a50'; x2.fillRect(x, y, T, 5); for (let k = 0; k < 4; k++) poly(x2, [[x + k * 4, y + 4], [x + k * 4 + 4, y + 4], [x + k * 4 + 2, y + 7 + noise(tx, ty, k) * 6]], k % 2 ? '#8a6a50' : '#6e5240'); x2.fillStyle = '#5fae5a'; x2.fillRect(x, y, T, 2); }
+    x2.fillStyle = '#5fae5a';
+    if (land(tx - 1, ty)) x2.fillRect(x, y, 2, T);
+    if (land(tx + 1, ty)) x2.fillRect(x + T - 2, y, 2, T);
+    if (land(tx, ty + 1)) x2.fillRect(x, y + T - 2, T, 2);
   }
   function planks(x2, x, y, tx, ty) {
     x2.fillStyle = '#4a2e18'; x2.fillRect(x, y, T, T);
@@ -198,7 +213,7 @@ const Scenery = (() => {
       else if (ch === 'V' || ch === 'L') lava(x2, x, y, ch === 'V', tx, ty);
       else if (ch === 'f') ice(x2, x, y, tx, ty);
       else if (ch === '#') wall(x2, g, theme, tx, ty, x, y);
-      else if (ch === 'C') chasm(x2, g, tx, ty, x, y);
+      else if (ch === 'C' || ch === 'k') (theme === 'sky' ? open : chasm)(x2, g, tx, ty, x, y);
       else if (ch === 'b') planks(x2, x, y, tx, ty);
       else if (ch === 'g') gap(x2, theme, x, y);
       else if (ch === 'H') {                                             // a high cheese ledge
@@ -284,6 +299,11 @@ const Scenery = (() => {
       for (let i = 0; i < 22; i++) {                                     // blowing sand
         const x = (noise(i, 3) * 320 + f * (0.5 + noise(i, 1) * 0.6)) % 340 - 10, y = noise(i, 2) * 180 + Math.sin(f / 30 + i) * 3;
         ctx.fillStyle = 'rgba(255,238,190,0.7)'; ctx.fillRect(x, y, 2.4, 0.7);
+      }
+    } else if (theme === 'sky') {
+      for (let i = 0; i < 5; i++) {                                      // thin clouds sliding past
+        const x = ((f * (0.15 + noise(i, 1) * 0.2) + noise(i, 2) * 420) % 420) - 50, y = 16 + noise(i, 3) * 150;
+        oval(ctx, x, y, 26, 5, 'rgba(255,255,255,0.22)'); oval(ctx, x + 12, y - 4, 14, 5, 'rgba(255,255,255,0.22)');
       }
     } else if (theme === 'moon') {
       for (let i = 0; i < 24; i++) {                                     // twinkling star dust
