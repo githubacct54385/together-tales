@@ -20,7 +20,15 @@ The moon has lost its cheesiness. Munchkin the Moon Mouse asks for help. A space
 | 33 | Cheese Bridge | Son flies into a floating cheese to knock it loose, Dad lassos it into a bridge. A secret cellar holds a cube of space cheese. |
 | 34 | Crater Lift | Dad holds a swinging lift still, Son flies to its switch. |
 | 35 | The Owl's Hideout | Both new tools together with the old ones. |
-| 36 | The Owl's Big Rocket | Son flies up and flips the patch over the owl's good eye, Dad lassos the rocket. Three times. |
+| 36 | The Owl's Big Rocket | Son flies up and flips the patch over the owl's good eye, Dad lassos the rocket. Nine times. |
+
+## The owl fight
+
+He has nine hearts. The first playtest said three hits were over too fast.
+
+- After each hit he hides in a bubble and fires. The son can't flip the patch again until those rockets land.
+- At six hearts he flies faster. At three he is faster again and throws two rockets at once.
+- Being hit by a rocket only bounces a player away, so the fight never starts over.
 
 ## Nobody gets stuck
 
